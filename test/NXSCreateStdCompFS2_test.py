@@ -218,7 +218,7 @@ class NXSCreateStdCompFS2Test(
                      '          <strategy mode="INIT"/>$datasources.myfoil'
                      '<dimensions rank="1"/>\n'
                      '\t</field>\n'
-                     '        <field type="NX_CHAR" name="thickness">\n'
+                     '        <field type="NX_FLOAT" name="thickness">\n'
                      '          <strategy mode="INIT"/>$datasources.tkns'
                      '<dimensions rank="1"/>\n'
                      '\t</field>\n'

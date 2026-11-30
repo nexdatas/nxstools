@@ -1,6 +1,7 @@
 2026-XX-YY Jan Kotanski <jankotan@gmail.com>
 	* add nxsvalidate and nxstools.nxsvalidator validating XML configurations of the NeXus Data Writer by the RELAX NG schema nxstools/schemas/nxsconfig.rng
 	* add checks of groups and fields against the NeXus base classes to nxsvalidate (--nexus, --nxdl), the NeXus definitions are downloaded into a cache
+	* change the type of the absorber thickness field to NX_FLOAT
 	* tagged as v4.74.X
 
 2026-11-28 Jan Kotanski <jankotan@gmail.com>
