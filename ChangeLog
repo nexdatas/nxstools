@@ -2,6 +2,7 @@
 	* add nxsvalidate and nxstools.nxsvalidator validating XML configurations of the NeXus Data Writer by the RELAX NG schema nxstools/schemas/nxsconfig.rng
 	* add checks of groups and fields against the NeXus base classes to nxsvalidate (--nexus, --nxdl), the NeXus definitions are downloaded into a cache
 	* change the type of the absorber thickness field to NX_FLOAT
+	* add the monitor variable to the default and defaultinstrument components, i.e. the datasource of the monitor data field instead of the constant 1
 	* tagged as v4.74.X
 
 2026-11-28 Jan Kotanski <jankotan@gmail.com>
