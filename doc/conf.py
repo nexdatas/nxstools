@@ -362,6 +362,9 @@ man_pages = [
      [u'Jan Kotanski'], 1),
     ('nxsetup', 'nxsetup', 'set NeXDaTaS Tango Server environment up',
      [u'Jan Kotanski'], 1),
+    ('nxsvalidate', 'nxsvalidate',
+     'validate XML configurations of NeXus Data Writer',
+     [u'Jan Kotanski'], 1),
 ]
 
 # If true, show URL addresses after external links.

@@ -1,3 +1,7 @@
+2026-XX-YY Jan Kotanski <jankotan@gmail.com>
+	* add nxsvalidate and nxstools.nxsvalidator validating XML configurations of the NeXus Data Writer by the RELAX NG schema nxstools/schemas/nxsconfig.rng
+	* tagged as v4.74.X
+
 2026-11-28 Jan Kotanski <jankotan@gmail.com>
 	* import the blissdata streams modules in h5rediswriter, blissdata.redis_engine.encoding and blissdata.streams.base are deprecated
 	* use a Tango database client with longer timeouts and retries in the test server setups

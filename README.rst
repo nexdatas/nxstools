@@ -38,6 +38,7 @@ Configuration tools for NeXDaTaS Tango Servers consists of the following command
 - `nxsdata <https://nexdatas.github.io/nxstools/nxsdata.html>`__ runs NeXus Data Writer
 - `nxsfileinfo <https://nexdatas.github.io/nxstools/nxsfileinfo.html>`__ shows metadata of the NeXus/HDF5 file
 - `nxsetup <https://nexdatas.github.io/nxstools/nxsetup.html>`__ setups NeXDaTaS Tango Server environment
+- `nxsvalidate <https://nexdatas.github.io/nxstools/nxsvalidate.html>`__ validates XML configurations of the NeXus Data Writer
 
 as well as the `nxstools <https://nexdatas.github.io/nxstools/nxstools.html>`__ package which allows perform these operations
 directly from a python code.

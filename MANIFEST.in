@@ -7,3 +7,5 @@ include man/nxscollect.1
 include man/nxsetup.1
 include man/nxstools.1
 include man/nxsfileinfo.1
+include man/nxsvalidate.1
+include nxstools/schemas/nxsconfig.rng

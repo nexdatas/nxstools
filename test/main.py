@@ -54,6 +54,7 @@ except SystemError as e:
 import unittest
 
 import NXSTools_test
+import NXSValidator_test
 import RedisWriter_test
 import RedisUtils_test
 import RedisWriterMocked_test
@@ -328,6 +329,9 @@ def main():
             unittest.defaultTestLoader.loadTestsFromModule(
                 NXSFileInfo_test))
 
+    suite.addTests(
+        unittest.defaultTestLoader.loadTestsFromModule(
+            NXSValidator_test))
     suite.addTests(
         unittest.defaultTestLoader.loadTestsFromModule(
             RedisWriter_test))

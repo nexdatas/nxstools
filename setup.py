@@ -142,7 +142,8 @@ SETUPDATA = dict(
     packages=["nxstools", "nxstools.xmltemplates", "nxstools.pyeval",
               "nxstools.ontology"],
     package_data={'nxstools.xmltemplates': ['*.xml'],
-                  'nxstools.ontology': ['*.json']},
+                  'nxstools.ontology': ['*.json'],
+                  'nxstools': ['schemas/*.rng']},
     # scripts=[
     #     'nxsconfig',
     #     'nxsdata',
@@ -160,6 +161,7 @@ SETUPDATA = dict(
             'nxsetup = nxstools.nxsetup:main',
             'nxsfileinfo = nxstools.nxsfileinfo:main',
             'nxscollect = nxstools.nxscollect:main',
+            'nxsvalidate = nxstools.nxsvalidator:main',
         ]
     },
     cmdclass={
