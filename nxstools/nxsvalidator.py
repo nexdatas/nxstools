@@ -42,6 +42,8 @@ import sys
 
 from lxml import etree
 
+from . import nxsnxdl
+
 #: (:obj:`str`) the RELAX NG schema of the XML configurations
 SCHEMA = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "schemas", "nxsconfig.rng")
@@ -269,7 +271,7 @@ def _check_pninexus(root, messages):
                 break
 
 
-def validate(xml, dialect="nexdatas", strict=False):
+def validate(xml, dialect="nexdatas", strict=False, nxdl=None):
     """ validates an XML configuration
 
     :param xml: XML configuration
@@ -279,6 +281,9 @@ def validate(xml, dialect="nexdatas", strict=False):
     :param strict: check merged configurations, i.e. placeholders of the
                    Configuration Server have to be substituted
     :type strict: :obj:`bool`
+    :param nxdl: NeXus base classes, see :func:`nxstools.nxsnxdl.load`,
+                 to check groups and fields against them
+    :type nxdl: :class:`nxstools.nxsnxdl.Definitions`
     :returns: validation messages, sorted by lines
     :rtype: :obj:`list` <:class:`Message`>
     """
@@ -307,10 +312,13 @@ def validate(xml, dialect="nexdatas", strict=False):
         _check_placeholders(root, messages)
     if dialect == "pninexus":
         _check_pninexus(root, messages)
+    if nxdl is not None:
+        for line, text in nxsnxdl.check(root, nxdl):
+            messages.append(Message("warning", line, text))
     return sorted(messages, key=lambda msg: (msg.line or 0))
 
 
-def is_valid(xml, dialect="nexdatas", strict=False):
+def is_valid(xml, dialect="nexdatas", strict=False, nxdl=None):
     """ checks if an XML configuration is valid, i.e. without errors
 
     :param xml: XML configuration
@@ -319,11 +327,13 @@ def is_valid(xml, dialect="nexdatas", strict=False):
     :type dialect: :obj:`str`
     :param strict: check merged configurations
     :type strict: :obj:`bool`
+    :param nxdl: NeXus base classes
+    :type nxdl: :class:`nxstools.nxsnxdl.Definitions`
     :returns: True if there are no errors
     :rtype: :obj:`bool`
     """
     return not any(msg.level == "error"
-                   for msg in validate(xml, dialect, strict))
+                   for msg in validate(xml, dialect, strict, nxdl))
 
 
 def main():
@@ -336,7 +346,9 @@ def main():
         epilog="examples:\n"
         "  nxsvalidate mycomponent.xml mydatasource.xml\n"
         "  nxsvalidate --strict --dialect pninexus configuration.xml\n"
-        "  nxsconfig merge mycomponent | nxsvalidate --strict -",
+        "  nxsconfig merge mycomponent | nxsvalidate --strict -\n"
+        "  nxsvalidate --nexus mycomponent.xml\n"
+        "  nxsvalidate --nxdl ~/definitions mycomponent.xml",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "files", nargs="+", metavar="file",
@@ -352,7 +364,32 @@ def main():
     parser.add_argument(
         "-q", "--quiet", action="store_true", default=False,
         help="print only errors")
+    parser.add_argument(
+        "-n", "--nexus", action="store_true", default=False,
+        help="check groups and fields against the NeXus base classes "
+        "(warnings), downloaded on the first use into the cache")
+    parser.add_argument(
+        "--nxdl", metavar="DIR", default=None,
+        help="directory of the NeXus definitions, e.g. a checkout of "
+        "https://github.com/nexusformat/definitions, implies --nexus")
+    parser.add_argument(
+        "--nxdl-version", metavar="VERSION",
+        default=nxsnxdl.DEFAULT_VERSION,
+        help="release of the NeXus definitions (default: %(default)s)")
+    parser.add_argument(
+        "--nxdl-cache", metavar="DIR", default=None,
+        help="cache directory of the NeXus definitions "
+        "(default: %s)" % nxsnxdl.cache_dir())
     options = parser.parse_args()
+
+    nxdl = None
+    if options.nexus or options.nxdl:
+        try:
+            nxdl = nxsnxdl.load(options.nxdl, options.nxdl_version,
+                                options.nxdl_cache, log=sys.stderr)
+        except Exception as e:
+            sys.stderr.write("error: NeXus definitions: %s\n" % str(e))
+            sys.exit(2)
 
     nerrors = 0
     for name in options.files:
@@ -367,7 +404,7 @@ def main():
             sys.stderr.write("%s: error: %s\n" % (name, str(e)))
             nerrors += 1
             continue
-        messages = validate(xml, options.dialect, options.strict)
+        messages = validate(xml, options.dialect, options.strict, nxdl)
         errors = [msg for msg in messages if msg.level == "error"]
         nerrors += len(errors)
         for msg in messages:

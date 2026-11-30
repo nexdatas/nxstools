@@ -57,6 +57,9 @@ Placeholders of the Configuration Server and nxscreate, e.g.
 With \fB\-\-strict\fP they are reported as errors, i.e. a merged configuration
 is checked.
 .sp
+With \fB\-\-nexus\fP the groups and fields are also checked against the NeXus
+base classes, see \fI\%NeXus base classes\fP below.
+.sp
 With \fB\-\-dialect pninexus\fP the type names of libpninexus are checked and
 the elements which are not created by its XML builder, i.e. links with
 target datasources and virtual datasets with maps filled during the scan,
@@ -66,15 +69,9 @@ are reported as warnings.
 .INDENT 3.5
 .sp
 .EX
-nxsvalidate [\-h] [\-d {nexdatas,pninexus}] [\-s] [\-q] file [file ...]
-.EE
-.UNINDENT
-.UNINDENT
-.INDENT 0.0
-.INDENT 3.5
-.sp
-.EX
-usage: nxsvalidate [\-h] [\-d {nexdatas,pninexus}] [\-s] [\-q] file [file ...]
+usage: nxsvalidate [\-h] [\-d {nexdatas,pninexus}] [\-s] [\-q] [\-n] [\-\-nxdl DIR]
+                   [\-\-nxdl\-version VERSION] [\-\-nxdl\-cache DIR]
+                   file [file ...]
 
 Validates XML configurations of the NeXus Data Writer, i.e. components,
 datasources and merged configurations.
@@ -90,11 +87,24 @@ options:
   \-s, \-\-strict          merged configuration, i.e. placeholders like
                         $datasources.name have to be substituted
   \-q, \-\-quiet           print only errors
+  \-n, \-\-nexus           check groups and fields against the NeXus base
+                        classes (warnings), downloaded on the first use
+                        into the cache
+  \-\-nxdl DIR            directory of the NeXus definitions, e.g. a checkout
+                        of https://github.com/nexusformat/definitions,
+                        implies \-\-nexus
+  \-\-nxdl\-version VERSION
+                        release of the NeXus definitions
+                        (default: v2026.01)
+  \-\-nxdl\-cache DIR      cache directory of the NeXus definitions
+                        (default: ~/.cache/nxstools/nxdl)
 
 examples:
   nxsvalidate mycomponent.xml mydatasource.xml
   nxsvalidate \-\-strict \-\-dialect pninexus configuration.xml
   nxsconfig merge mycomponent | nxsvalidate \-\-strict \-
+  nxsvalidate \-\-nexus mycomponent.xml
+  nxsvalidate \-\-nxdl ~/definitions mycomponent.xml
 .EE
 .UNINDENT
 .UNINDENT
@@ -112,6 +122,38 @@ mydetector.xml: warning: line 14: STEP strategy of field \(aqmode\(aq without a 
 .EE
 .UNINDENT
 .UNINDENT
+.SH NEXUS BASE CLASSES
+.sp
+With \fB\-\-nexus\fP or \fB\-\-nxdl\fP the groups and fields are checked against the
+base classes of the \X'tty: link https://github.com/nexusformat/definitions'\fI\%NeXus definitions\fP\X'tty: link'\&. The following warnings are
+reported:
+.INDENT 0.0
+.IP \(bu 2
+unknown base classes, e.g. \fBNXdetecter\fP,
+.IP \(bu 2
+child groups which are not defined in the base class of their parent;
+subclasses are accepted, e.g. an \fBNXelectron_detector\fP for
+an \fBNXdetector\fP,
+.IP \(bu 2
+fields which are not defined in the base class of their group, unless the
+class allows extra fields, e.g. \fBNXdata\fP or \fBNXcollection\fP,
+.IP \(bu 2
+types of fields which do not fit their NXDL types, e.g. \fBNX_CHAR\fP for
+an \fBNX_FLOAT\fP field,
+.IP \(bu 2
+static values of fields which are not in their enumerations,
+.IP \(bu 2
+deprecated base classes, groups and fields.
+.UNINDENT
+.sp
+Groups and fields with placeholders in their names or types are skipped.
+Base classes are not exhaustive, so the warnings point to possible
+misspellings rather than to errors.
+.sp
+The definitions are read from a local checkout given by \fB\-\-nxdl\fP\&.
+Otherwise the base classes of the release given by \fB\-\-nxdl\-version\fP are
+downloaded on the first use into the cache directory, i.e.
+\fB$XDG_CACHE_HOME/nxstools/nxdl\fP or \fB~/.cache/nxstools/nxdl\fP\&.
 .SH PYTHON API
 .INDENT 0.0
 .INDENT 3.5
@@ -121,6 +163,11 @@ from nxstools.nxsvalidator import validate, is_valid
 
 for message in validate(xml, dialect=\(dqnexdatas\(dq, strict=False):
     print(message.level, message.line, message.text)
+
+from nxstools import nxsnxdl
+
+nxdl = nxsnxdl.load()           # or nxsnxdl.load(\(dq/path/to/definitions\(dq)
+messages = validate(xml, nxdl=nxdl)
 .EE
 .UNINDENT
 .UNINDENT
