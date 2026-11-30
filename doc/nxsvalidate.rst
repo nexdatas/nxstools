@@ -98,7 +98,9 @@ reported:
 * unknown base classes, e.g. ``NXdetecter``,
 * child groups which are not defined in the base class of their parent;
   subclasses are accepted, e.g. an ``NXelectron_detector`` for
-  an ``NXdetector``,
+  an ``NXdetector``, as well as all components, i.e. subclasses of
+  ``NXcomponent`` like ``NXslit`` or ``NXelectronanalyzer``, in
+  an ``NXinstrument``,
 * fields which are not defined in the base class of their group, unless the
   class allows extra fields, e.g. ``NXdata`` or ``NXcollection``,
 * types of fields which do not fit their NXDL types, e.g. ``NX_CHAR`` for

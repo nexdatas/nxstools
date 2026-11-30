@@ -133,7 +133,9 @@ unknown base classes, e.g. \fBNXdetecter\fP,
 .IP \(bu 2
 child groups which are not defined in the base class of their parent;
 subclasses are accepted, e.g. an \fBNXelectron_detector\fP for
-an \fBNXdetector\fP,
+an \fBNXdetector\fP, as well as all components, i.e. subclasses of
+\fBNXcomponent\fP like \fBNXslit\fP or \fBNXelectronanalyzer\fP, in
+an \fBNXinstrument\fP,
 .IP \(bu 2
 fields which are not defined in the base class of their group, unless the
 class allows extra fields, e.g. \fBNXdata\fP or \fBNXcollection\fP,
