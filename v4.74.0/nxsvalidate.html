@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>nxsvalidate &#8212; NXSTools 4.74.0 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=fa44fd50" />
+    <link rel="stylesheet" type="text/css" href="_static/bootstrap-sphinx.css?v=4468db6d" />
+    <script src="_static/documentation_options.js?v=e04fda91"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="nxstools package" href="nxstools.html" />
+    <link rel="prev" title="nxsetup" href="nxsetup.html" />
+<meta charset='utf-8'>
+<meta http-equiv='X-UA-Compatible' content='IE=edge,chrome=1'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1'>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script type="text/javascript" src="_static/js/jquery-1.12.4.min.js"></script>
+<script type="text/javascript" src="_static/js/jquery-fix.js"></script>
+<script type="text/javascript" src="_static/bootstrap-3.4.1/js/bootstrap.min.js"></script>
+<script type="text/javascript" src="_static/bootstrap-sphinx.js"></script>
+
+  </head><body>
+
+  <div id="navbar" class="navbar navbar-default navbar-fixed-top">
+    <div class="container">
+      <div class="navbar-header">
+        <!-- .btn-navbar is used as the toggle for collapsed navbar content -->
+        <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".nav-collapse">
+          <span class="icon-bar"></span>
+          <span class="icon-bar"></span>
+          <span class="icon-bar"></span>
+        </button>
+        <a class="navbar-brand" href="index.html">
+          NXSTools</a>
+        <span class="navbar-text navbar-version pull-left"><b>4.74</b></span>
+      </div>
+
+        <div class="collapse navbar-collapse nav-collapse">
+          <ul class="nav navbar-nav">
+            
+            
+              <li class="dropdown globaltoc-container">
+  <a role="button"
+     id="dLabelGlobalToc"
+     data-toggle="dropdown"
+     data-target="#"
+     href="index.html">Site <b class="caret"></b></a>
+  <ul class="dropdown-menu globaltoc"
+      role="menu"
+      aria-labelledby="dLabelGlobalToc"><ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="nxscollect.html">nxcollect</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="nxscollect.html#description">Description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscollect.html#synopsis-for-nxscollect-append">Synopsis for nxscollect append</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscollect.html#examples-of-nxscollect-append">Examples of nxscollect append</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscollect.html#synopsis-for-nxscollect-link">Synopsis for nxscollect link</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscollect.html#examples-of-nxscollect-link">Examples of nxscollect link</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscollect.html#synopsis-for-nxscollect-vds">Synopsis for nxscollect vds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscollect.html#examples-of-nxscollect-vds">Examples of nxscollect vds</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="nxsconfig.html">nxsconfig</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="nxsconfig.html#description">Description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsconfig.html#synopsis">Synopsis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsconfig.html#example">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="nxscreate.html">nxscreate</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#description">Description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#synopsis">Synopsis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-clientds">nxscreate clientds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-tangods">nxscreate tangods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-deviceds">nxscreate deviceds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-onlineds">nxscreate onlineds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-poolds">nxscreate poolds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-onlinecp">nxscreate onlinecp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-stdcomp">nxscreate stdcomp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-comp">nxscreate comp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-secopcp">nxscreate secopcp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxscreate.html#nxscreate-compare">nxscreate compare</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="nxsdata.html">nxsdata</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="nxsdata.html#description">Description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsdata.html#synopsis">Synopsis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsdata.html#example">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="nxsfileinfo.html">nxsfileinfo</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#description">Description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#synopsis">Synopsis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#nxsfileinfo-general">nxsfileinfo general</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#nxsfileinfo-field">nxsfileinfo field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#nxsfileinfo-metadata">nxsfileinfo metadata</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#nxsfileinfo-origdatablock">nxsfileinfo origdatablock</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#nxsfileinfo-sample">nxsfileinfo sample</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#nxsfileinfo-instrument">nxsfileinfo instrument</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#nxsfileinfo-attachment">nxsfileinfo attachment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsfileinfo.html#nxsfileinfo-groupmetadata">nxsfileinfo groupmetadata</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="nxsetup.html">nxsetup</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#description">Description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#synopsis">Synopsis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#nxsetup-set">nxsetup set</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#nxsetup-restart">nxsetup restart</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#nxsetup-start">nxsetup start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#nxsetup-stop">nxsetup stop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#nxsetup-wait">nxsetup wait</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#nxsetup-move-prop">nxsetup move-prop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#nxsetup-change-prop">nxsetup change-prop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxsetup.html#nxsetup-add-recorder-path">nxsetup add-recorder-path</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">nxsvalidate</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#description">Description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#synopsis">Synopsis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example-output">Example output</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#nexus-base-classes">NeXus base classes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#python-api">Python API</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="nxstools.html">nxstools package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#submodules">Submodules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.filenamegenerator">nxstools.filenamegenerator module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.filewriter">nxstools.filewriter module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.h5cppwriter">nxstools.h5cppwriter module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.h5pywriter">nxstools.h5pywriter module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.h5rediswriter">nxstools.h5rediswriter module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxsargparser">nxstools.nxsargparser module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxscollect">nxstools.nxscollect module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxsconfig">nxstools.nxsconfig module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxscreate">nxstools.nxscreate module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxscreator">nxstools.nxscreator module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxsdata">nxstools.nxsdata module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxsdevicetools">nxstools.nxsdevicetools module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxsetup">nxstools.nxsetup module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxsfileinfo">nxstools.nxsfileinfo module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxsfileparser">nxstools.nxsfileparser module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxsparser">nxstools.nxsparser module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.nxsxml">nxstools.nxsxml module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.release">nxstools.release module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools.redisutils">nxstools.redisutils module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nxstools.html#module-nxstools">Module contents</a></li>
+</ul>
+</li>
+</ul>
+</ul>
+</li>
+              
+            
+            
+              
+                
+  <li>
+    <a href="nxsetup.html" title="Previous Chapter: nxsetup"><span class="glyphicon glyphicon-chevron-left visible-sm"></span><span class="hidden-sm hidden-tablet">&laquo; nxsetup</span>
+    </a>
+  </li>
+  <li>
+    <a href="nxstools.html" title="Next Chapter: nxstools package"><span class="glyphicon glyphicon-chevron-right visible-sm"></span><span class="hidden-sm hidden-tablet">nxstools package &raquo;</span>
+    </a>
+  </li>
+              
+            
+            
+            
+            
+          </ul>
+
+          
+            
+<form class="navbar-form navbar-right" action="search.html" method="get">
+ <div class="form-group">
+  <input type="text" name="q" class="form-control" placeholder="Search" />
+ </div>
+  <input type="hidden" name="check_keywords" value="yes" />
+  <input type="hidden" name="area" value="default" />
+</form>
+          
+        </div>
+    </div>
+  </div>
+
+<div class="container">
+  <div class="row">
+      <div class="col-md-3">
+        <div id="sidebar" class="bs-sidenav" role="complementary"><ul>
+<li><a class="reference internal" href="#">nxsvalidate</a><ul>
+<li><a class="reference internal" href="#description">Description</a></li>
+<li><a class="reference internal" href="#synopsis">Synopsis</a></li>
+<li><a class="reference internal" href="#example-output">Example output</a></li>
+<li><a class="reference internal" href="#nexus-base-classes">NeXus base classes</a></li>
+<li><a class="reference internal" href="#python-api">Python API</a></li>
+</ul>
+</li>
+</ul>
+<p>
+  <h3 class='versions'>Versions</h3>
+  <p>
+    <ul>
+      <li><a class="reference external" href="index/../../latest/index.html">v:latest</a></li>
+      <li><a class="reference external" href="index/../../stable/index.html">v:stable</a></li>
+      
+      <li><a class="reference external" href="index/../../v4.74.0/index.html">v4.74.0</a></li>
+      <li><a class="reference external" href="index/../../v4.73.1/index.html">v4.73.1</a></li>
+      <li><a class="reference external" href="index/../../v4.72.0/index.html">v4.72.0</a></li>
+      <li><a class="reference external" href="index/../../v4.71.0/index.html">v4.71.0</a></li>
+      <li><a class="reference external" href="index/../../v4.70.0/index.html">v4.70.0</a></li>
+      <li><a class="reference external" href="index/../../v4.69.0/index.html">v4.69.0</a></li>
+      <li><a class="reference external" href="index/../../v4.68.0/index.html">v4.68.0</a></li>
+      
+    </ul>
+  </p>
+</p>
+        </div>
+      </div>
+    <div class="body col-md-9 content" role="main">
+      
+  <section id="nxsvalidate">
+<h1>nxsvalidate<a class="headerlink" href="#nxsvalidate" title="Link to this heading">¶</a></h1>
+<section id="description">
+<h2>Description<a class="headerlink" href="#description" title="Link to this heading">¶</a></h2>
+<p>The nxsvalidate is a command-line tool validating XML configurations of the
+NeXus Data Writer, i.e. components, datasources and merged configurations of
+the NeXus Configuration Server.</p>
+<p>The configurations are checked by the RELAX NG schema
+<code class="docutils literal notranslate"><span class="pre">nxstools/schemas/nxsconfig.rng</span></code>, which describes the NXDL tags and their
+extensions, i.e. strategies, datasources, filters, chunks and virtual
+datasets, and by checks of</p>
+<ul class="simple">
+<li><p>type names of fields and attributes,</p></li>
+<li><p>required tags of the built-in datasources, e.g. <code class="docutils literal notranslate"><span class="pre">&lt;record&gt;</span></code> of CLIENT or
+<code class="docutils literal notranslate"><span class="pre">&lt;device&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;record&gt;</span></code> of TANGO datasources,</p></li>
+<li><p>ranks of dimensions and indices of their <code class="docutils literal notranslate"><span class="pre">&lt;dim&gt;</span></code> tags,</p></li>
+<li><p>STEP strategies without datasources (warnings).</p></li>
+</ul>
+<p>Placeholders of the Configuration Server and nxscreate, e.g.
+<code class="docutils literal notranslate"><span class="pre">$datasources.name</span></code>, <code class="docutils literal notranslate"><span class="pre">$var.name</span></code> or <code class="docutils literal notranslate"><span class="pre">$(name)</span></code>, are accepted as values.
+With <code class="docutils literal notranslate"><span class="pre">--strict</span></code> they are reported as errors, i.e. a merged configuration
+is checked.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--nexus</span></code> the groups and fields are also checked against the NeXus
+base classes, see <a class="reference internal" href="#nexus-base-classes">NeXus base classes</a> below.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--dialect</span> <span class="pre">pninexus</span></code> the type names of libpninexus are checked and
+the elements which are not created by its XML builder, i.e. links with
+target datasources and virtual datasets with maps filled during the scan,
+are reported as warnings.</p>
+</section>
+<section id="synopsis">
+<h2>Synopsis<a class="headerlink" href="#synopsis" title="Link to this heading">¶</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>usage: nxsvalidate [-h] [-d {nexdatas,pninexus}] [-s] [-q] [-n] [--nxdl DIR]
+                   [--nxdl-version VERSION] [--nxdl-cache DIR]
+                   file [file ...]
+
+Validates XML configurations of the NeXus Data Writer, i.e. components,
+datasources and merged configurations.
+
+positional arguments:
+  file                  XML files, &#39;-&#39; for the standard input
+
+options:
+  -h, --help            show this help message and exit
+  -d, --dialect {nexdatas,pninexus}
+                        program creating the files: nexdatas, i.e. the
+                        NeXus Data Writer (default), or pninexus
+  -s, --strict          merged configuration, i.e. placeholders like
+                        $datasources.name have to be substituted
+  -q, --quiet           print only errors
+  -n, --nexus           check groups and fields against the NeXus base
+                        classes (warnings), downloaded on the first use
+                        into the cache
+  --nxdl DIR            directory of the NeXus definitions, e.g. a checkout
+                        of https://github.com/nexusformat/definitions,
+                        implies --nexus
+  --nxdl-version VERSION
+                        release of the NeXus definitions
+                        (default: v2026.01)
+  --nxdl-cache DIR      cache directory of the NeXus definitions
+                        (default: ~/.cache/nxstools/nxdl)
+
+examples:
+  nxsvalidate mycomponent.xml mydatasource.xml
+  nxsvalidate --strict --dialect pninexus configuration.xml
+  nxsconfig merge mycomponent | nxsvalidate --strict -
+  nxsvalidate --nexus mycomponent.xml
+  nxsvalidate --nxdl ~/definitions mycomponent.xml
+</pre></div>
+</div>
+<p>The exit status is 1 if any of the files has errors, otherwise 0.</p>
+</section>
+<section id="example-output">
+<h2>Example output<a class="headerlink" href="#example-output" title="Link to this heading">¶</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ nxsvalidate mydetector.xml
+mydetector.xml: error: line 7: Element strategy failed to validate attributes
+mydetector.xml: error: line 9: TANGO datasource &#39;pilatus&#39; without the &lt;device&gt; tag
+mydetector.xml: warning: line 14: STEP strategy of field &#39;mode&#39; without a datasource
+</pre></div>
+</div>
+</section>
+<section id="nexus-base-classes">
+<h2>NeXus base classes<a class="headerlink" href="#nexus-base-classes" title="Link to this heading">¶</a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">--nexus</span></code> or <code class="docutils literal notranslate"><span class="pre">--nxdl</span></code> the groups and fields are checked against the
+base classes of the <a class="reference external" href="https://github.com/nexusformat/definitions">NeXus definitions</a>. The following warnings are
+reported:</p>
+<ul class="simple">
+<li><p>unknown base classes, e.g. <code class="docutils literal notranslate"><span class="pre">NXdetecter</span></code>,</p></li>
+<li><p>child groups which are not defined in the base class of their parent;
+subclasses are accepted, e.g. an <code class="docutils literal notranslate"><span class="pre">NXelectron_detector</span></code> for
+an <code class="docutils literal notranslate"><span class="pre">NXdetector</span></code>, as well as all components, i.e. subclasses of
+<code class="docutils literal notranslate"><span class="pre">NXcomponent</span></code> like <code class="docutils literal notranslate"><span class="pre">NXslit</span></code> or <code class="docutils literal notranslate"><span class="pre">NXelectronanalyzer</span></code>, in
+an <code class="docutils literal notranslate"><span class="pre">NXinstrument</span></code>,</p></li>
+<li><p>fields which are not defined in the base class of their group, unless the
+class allows extra fields, e.g. <code class="docutils literal notranslate"><span class="pre">NXdata</span></code> or <code class="docutils literal notranslate"><span class="pre">NXcollection</span></code>,</p></li>
+<li><p>types of fields which do not fit their NXDL types, e.g. <code class="docutils literal notranslate"><span class="pre">NX_CHAR</span></code> for
+an <code class="docutils literal notranslate"><span class="pre">NX_FLOAT</span></code> field,</p></li>
+<li><p>static values of fields which are not in their enumerations,</p></li>
+<li><p>deprecated base classes, groups and fields.</p></li>
+</ul>
+<p>Groups and fields with placeholders in their names or types are skipped.
+Base classes are not exhaustive, so the warnings point to possible
+misspellings rather than to errors.</p>
+<p>The definitions are read from a local checkout given by <code class="docutils literal notranslate"><span class="pre">--nxdl</span></code>.
+Otherwise the base classes of the release given by <code class="docutils literal notranslate"><span class="pre">--nxdl-version</span></code> are
+downloaded on the first use into the cache directory, i.e.
+<code class="docutils literal notranslate"><span class="pre">$XDG_CACHE_HOME/nxstools/nxdl</span></code> or <code class="docutils literal notranslate"><span class="pre">~/.cache/nxstools/nxdl</span></code>.</p>
+</section>
+<section id="python-api">
+<h2>Python API<a class="headerlink" href="#python-api" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> <span class="nn">nxstools.nxsvalidator</span> <span class="kn">import</span> <span class="n">validate</span><span class="p">,</span> <span class="n">is_valid</span>
+
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">validate</span><span class="p">(</span><span class="n">xml</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="s2">&quot;nexdatas&quot;</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">level</span><span class="p">,</span> <span class="n">message</span><span class="o">.</span><span class="n">line</span><span class="p">,</span> <span class="n">message</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+
+<span class="kn">from</span> <span class="nn">nxstools</span> <span class="kn">import</span> <span class="n">nxsnxdl</span>
+
+<span class="n">nxdl</span> <span class="o">=</span> <span class="n">nxsnxdl</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>           <span class="c1"># or nxsnxdl.load(&quot;/path/to/definitions&quot;)</span>
+<span class="n">messages</span> <span class="o">=</span> <span class="n">validate</span><span class="p">(</span><span class="n">xml</span><span class="p">,</span> <span class="n">nxdl</span><span class="o">=</span><span class="n">nxdl</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+
+
+    </div>
+      
+  </div>
+</div>
+<footer class="footer">
+  <div class="container">
+    <p class="pull-right">
+      <a href="#">Back to top</a>
+      
+    </p>
+    <p>
+        &copy; Copyright 2012-2018 DESY, Jan Kotanski &lt;jkotan@mail.desy.de&gt;
+
+GNU GENERAL PUBLIC LICENSE, version 3.<br/>
+      Created using <a href="http://sphinx-doc.org/">Sphinx</a> 8.1.3.<br/>
+    </p>
+  </div>
+</footer>
+  </body>
+</html>
