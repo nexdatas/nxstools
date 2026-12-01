@@ -937,6 +937,11 @@ standardComponentVariables = {
             'default': None,
             'doc': "group name of the monitor (string)"
         },
+        'monitor': {
+            'default': None,
+            'doc': "datasource of the monitor counts, "
+            "stored in the monitor data field (string)"
+        },
         'shortname': {
             'default': "P09",
             'doc': "beamline short name (string)"
@@ -1089,6 +1094,11 @@ standardComponentVariables = {
         'control': {
             'default': None,
             'doc': "group name of the monitor (string)"
+        },
+        'monitor': {
+            'default': None,
+            'doc': "datasource of the monitor counts, "
+            "stored in the monitor data field (string)"
         },
         'shortname': {
             'default': "P09",

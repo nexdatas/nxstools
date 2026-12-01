@@ -23,7 +23,7 @@ The beamtime ID at DESY is an 8 digit number.R</doc>
       </field>
       <field type="NX_FLOAT" name="data">
         <doc>monitor data</doc>
-        <strategy mode="STEP"/>1</field>
+        <strategy mode="STEP"/>$datasources.$(monitor)</field>
     </group>
     <group type="NXinstrument" name="$(__insname__)">
       <group type="NXsource" name="$(srcname)">

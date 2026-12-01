@@ -6,7 +6,7 @@
         <field type="NX_CHAR" name="type">
           <strategy mode="INIT"/>$datasources.$(foil)<dimensions rank="1"/>
 	</field>
-        <field type="NX_CHAR" name="thickness">
+        <field type="NX_FLOAT" name="thickness">
           <strategy mode="INIT"/>$datasources.$(thickness)<dimensions rank="1"/>
 	</field>
         <field units="" type="NX_FLOAT" name="attenuator_transmission">

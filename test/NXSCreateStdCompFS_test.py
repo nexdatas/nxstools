@@ -32,6 +32,8 @@ try:
 except Exception:
     import PyTango as tango
 # import json
+from lxml import etree as et
+
 from nxstools import nxscreate
 from nxstools.xmltemplates import standardComponentVariables
 
@@ -621,7 +623,7 @@ class NXSCreateStdCompFSTest(unittest.TestCase):
                      '          <strategy mode="INIT"/>$datasources.myfoil'
                      '<dimensions rank="1"/>\n'
                      '\t</field>\n'
-                     '        <field type="NX_CHAR" name="thickness">\n'
+                     '        <field type="NX_FLOAT" name="thickness">\n'
                      '          <strategy mode="INIT"/>$datasources.tkns'
                      '<dimensions rank="1"/>\n'
                      '\t</field>\n'
@@ -854,6 +856,45 @@ class NXSCreateStdCompFSTest(unittest.TestCase):
         ]
 
         self.checkxmls(args)
+
+    def test_stdcomp_defaultinstrument_monitor(self):
+        """ test nxsccreate stdcomp file system with the monitor datasource
+        """
+        fun = sys._getframe().f_code.co_name
+        print("Run: %s.%s() " % (self.__class__.__name__, fun))
+
+        cmds = [
+            ('nxscreate stdcomp -t defaultinstrument -c dinstmon1 '
+             'control mon %s' % self.flags, None),
+            ('nxscreate stdcomp -t defaultinstrument -c dinstmon2 '
+             'control mon monitor mon01 %s' % self.flags,
+             "$datasources.mon01"),
+        ]
+        for cmd, data in cmds:
+            name = cmd.split()[5]
+            try:
+                self.assertFalse(self.cpexists(name))
+                self.runtest(cmd.split())
+                self.assertTrue(self.cpexists(name))
+                root = et.fromstring(self.getcp(name).encode())
+                monitor = root.find(".//group[@type='NXmonitor']")
+                self.assertEqual(monitor.get("name"), "mon")
+                field = monitor.find("field[@name='data']")
+                if data is None:
+                    self.assertIsNone(field)
+                else:
+                    self.assertEqual((field.text or "").strip(), "")
+                    strategy = field.find("strategy")
+                    self.assertEqual(strategy.get("mode"), "STEP")
+                    self.assertEqual(strategy.tail.strip(), data)
+            finally:
+                if self.cpexists(name):
+                    self.deletecp(name)
+                for ds in ["beamtime_filename", "beamtime_id", "end_reason",
+                           "end_time", "nexdatas_configuration",
+                           "nexdatas_version", "start_time", "title"]:
+                    if self.dsexists(ds):
+                        self.deleteds(ds)
 
     def test_stdcomp_default_mandatory(self):
         """ test nxsccreate stdcomp file system

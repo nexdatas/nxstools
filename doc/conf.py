@@ -255,8 +255,9 @@ if os.getenv("NXSTOOLS_HIDE_VERSIONS") != 'TRUE':
     html_sidebars['**'].append('versions.html')
 
 html_context = {
-    "current_version": "v4.73.1",
+    "current_version": "v4.74.0",
     "docs_versions" : [
+        "v4.74.0",
         "v4.73.1",
         "v4.72.0",
         "v4.71.0",
@@ -361,6 +362,9 @@ man_pages = [
     ('nxsfileinfo', 'nxsfileinfo', 'show metadata of the NeXus file',
      [u'Jan Kotanski'], 1),
     ('nxsetup', 'nxsetup', 'set NeXDaTaS Tango Server environment up',
+     [u'Jan Kotanski'], 1),
+    ('nxsvalidate', 'nxsvalidate',
+     'validate XML configurations of NeXus Data Writer',
      [u'Jan Kotanski'], 1),
 ]
 

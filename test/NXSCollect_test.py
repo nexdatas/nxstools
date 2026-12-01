@@ -692,6 +692,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.tif')
             os.remove('./testcollect/pilatus300k/test1_00001.tif')
             os.remove('./testcollect/pilatus300k/test1_00002.tif')
@@ -806,6 +810,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.tif')
             os.remove('./testcollect/pilatus300k/test1_00001.tif')
             # os.remove('./testcollect/pilatus300k/test1_00002.tif')
@@ -949,6 +957,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             if dircreated:
                 shutil.rmtree("./testcollect")
 
@@ -1039,6 +1051,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.tif')
             os.remove('./testcollect/pilatus300k/test1_00001.tif')
             os.remove('./testcollect/pilatus300k/test1_00002.tif')
@@ -1134,6 +1150,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.cbf')
             os.remove('./test1_00001.cbf')
             os.remove('./test1_00002.cbf')
@@ -1269,6 +1289,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.cbf')
             os.remove('./testcollect/pilatus300k/test1_00001.cbf')
             os.remove('./testcollect/pilatus300k/test1_00002.cbf')
@@ -1383,6 +1407,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.cbf')
             os.remove('./testcollect/pilatus300k/test1_00001.cbf')
             # os.remove('./testcollect/pilatus300k/test1_00002.cbf')
@@ -1526,6 +1554,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             if dircreated:
                 shutil.rmtree("./testcollect")
 
@@ -1616,6 +1648,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.cbf')
             os.remove('./testcollect/pilatus300k/test1_00001.cbf')
             os.remove('./testcollect/pilatus300k/test1_00002.cbf')
@@ -1738,6 +1774,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 for i in range(6):
                     os.remove("rawtest1_%05d.dat" % i)
 
@@ -1858,6 +1898,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 pass
                 for i in range(6):
                     os.remove("h5test1_%05d.h5" % i)
@@ -1963,6 +2007,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.tif')
             os.remove('./test1_00001.tif')
             os.remove('./test1_00002.tif')
@@ -2072,6 +2120,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.tif')
             os.remove('./test1_00001.tif')
             os.remove('./test1_00002.tif')
@@ -2185,6 +2237,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.tif')
             os.remove('./test1_00001.tif')
             os.remove('./test1_00002.tif')
@@ -2293,6 +2349,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.cbf')
             os.remove('./test1_00001.cbf')
             os.remove('./test1_00002.cbf')
@@ -2402,6 +2462,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.cbf')
             os.remove('./test1_00001.cbf')
             os.remove('./test1_00002.cbf')
@@ -2515,6 +2579,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.cbf')
             os.remove('./test1_00001.cbf')
             os.remove('./test1_00002.cbf')
@@ -2639,6 +2707,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 for i in range(6):
                     os.remove("rawtest1_%05d.dat" % i)
 
@@ -2785,6 +2857,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 pass
                 for i in range(6):
                     os.remove("h5test1_%05d.nxs" % i)
@@ -2940,6 +3016,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 pass
                 for i in range(6):
                     os.remove("h5test1_%05d.nxs" % i)
@@ -3085,6 +3165,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 pass
                 for i in range(6):
                     os.remove("h5test1_%05d.nxs" % i)
@@ -3230,6 +3314,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 os.remove("h5test1_00001.nxs")
 
     def test_append_file_parameters_nxs_path(self):
@@ -3365,6 +3453,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 pass
                 for i in range(6):
                     os.remove("h5test1_%05d.nxs" % i)
@@ -3454,6 +3546,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.tif')
             os.remove('./test1_00001.tif')
             os.remove('./test1_00002.tif')
@@ -3555,6 +3651,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.tif')
             os.remove('./testcollect/pilatus300k/test1_00001.tif')
             os.remove('./testcollect/pilatus300k/test1_00002.tif')
@@ -3652,6 +3752,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.tif')
             os.remove('./testcollect/pilatus300k/test1_00001.tif')
             # os.remove('./testcollect/pilatus300k/test1_00002.tif')
@@ -3775,6 +3879,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             if dircreated:
                 shutil.rmtree("./testcollect")
 
@@ -3859,6 +3967,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.tif')
             os.remove('./testcollect/pilatus300k/test1_00001.tif')
             os.remove('./testcollect/pilatus300k/test1_00002.tif')
@@ -3949,6 +4061,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.cbf')
             os.remove('./test1_00001.cbf')
             os.remove('./test1_00002.cbf')
@@ -4051,6 +4167,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.cbf')
             os.remove('./testcollect/pilatus300k/test1_00001.cbf')
             os.remove('./testcollect/pilatus300k/test1_00002.cbf')
@@ -4146,6 +4266,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.cbf')
             os.remove('./testcollect/pilatus300k/test1_00001.cbf')
             # os.remove('./testcollect/pilatus300k/test1_00002.cbf')
@@ -4272,6 +4396,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             if dircreated:
                 shutil.rmtree("./testcollect")
 
@@ -4355,6 +4483,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./testcollect/pilatus300k/test1_00000.cbf')
             os.remove('./testcollect/pilatus300k/test1_00001.cbf')
             os.remove('./testcollect/pilatus300k/test1_00002.cbf')
@@ -4473,6 +4605,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 for i in range(6):
                     os.remove("rawtest1_%05d.dat" % i)
 
@@ -4590,6 +4726,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 pass
                 for i in range(6):
                     os.remove("h5test1_%05d.h5" % i)
@@ -4683,6 +4823,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.tif')
             os.remove('./test1_00001.tif')
             os.remove('./test1_00002.tif')
@@ -4780,6 +4924,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.tif')
             os.remove('./test1_00001.tif')
             os.remove('./test1_00002.tif')
@@ -4880,6 +5028,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.tif')
             os.remove('./test1_00001.tif')
             os.remove('./test1_00002.tif')
@@ -4976,6 +5128,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.cbf')
             os.remove('./test1_00001.cbf')
             os.remove('./test1_00002.cbf')
@@ -5073,6 +5229,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.cbf')
             os.remove('./test1_00001.cbf')
             os.remove('./test1_00002.cbf')
@@ -5174,6 +5334,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove('./test1_00000.cbf')
             os.remove('./test1_00001.cbf')
             os.remove('./test1_00002.cbf')
@@ -5292,6 +5456,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 for i in range(6):
                     os.remove("rawtest1_%05d.dat" % i)
 
@@ -5436,6 +5604,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 pass
                 for i in range(6):
                     os.remove("h5test1_%05d.nxs" % i)
@@ -5571,6 +5743,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 pass
                 for i in range(6):
                     os.remove("h5test1_%05d.nxs" % i)
@@ -5686,6 +5862,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 os.remove("h5test1_00001.nxs")
 
     def test_link_external_nxs_noname(self):
@@ -5798,6 +5978,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 os.remove("h5test1_00001.nxs")
 
     def test_vds_single(self):
@@ -5918,6 +6102,10 @@ For more help:
                     os.remove(filename)
 
             finally:
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 os.remove("h5test1_00001.nxs")
 
     def test_vds_concatinate(self):
@@ -6052,6 +6240,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove("eh5test1_00001.nxs")
             os.remove("eh5test1_00002.nxs")
             os.remove("eh5test1_00003.nxs")
@@ -6189,6 +6381,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove("eh5test1_00001.nxs")
             os.remove("eh5test1_00002.nxs")
             os.remove("eh5test1_00003.nxs")
@@ -6347,6 +6543,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove("eh5test1_00001.nxs")
             os.remove("eh5test1_00002.nxs")
             os.remove("eh5test1_00003.nxs")
@@ -6504,6 +6704,10 @@ For more help:
                 os.remove(filename)
 
         finally:
+            for name in (filename,
+                         "%s.__nxscollect_old__" % filename):
+                if os.path.isfile(name):
+                    os.remove(name)
             os.remove("eh5test1_00001.nxs")
             os.remove("eh5test1_00002.nxs")
             os.remove("eh5test1_00003.nxs")
@@ -6723,7 +6927,10 @@ For more help:
                 rt.close()
 
             finally:
-                os.remove(filename)
+                for name in (filename,
+                             "%s.__nxscollect_old__" % filename):
+                    if os.path.isfile(name):
+                        os.remove(name)
                 for fn in filenames:
                     os.remove(fn)
 

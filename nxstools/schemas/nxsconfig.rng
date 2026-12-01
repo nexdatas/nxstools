@@ -1,0 +1,623 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  RELAX NG schema of the XML configurations of the NeXus Data Writer
+  (nxswriter), i.e. components, datasources and merged configurations
+  of the NeXus Configuration Server.
+
+  It describes the structure of the configurations: the NXDL tags
+  (group, field, attribute, link, dimensions, dim, doc, symbols,
+  enumeration) and their extensions (strategy, datasource with record,
+  device, database, query and result, filter, chunk, vds, map,
+  sourceview, selection, slab and slice).
+
+  Every attribute value and text can contain placeholders of the
+  Configuration Server and of nxscreate, e.g. $datasources.name,
+  $var.name, $components.name or $(name). Further checks, e.g. of type
+  names, are done by nxstools.nxsvalidator.
+
+  This file is part of nexdatas, see https://nexdatas.github.io
+-->
+<grammar xmlns="http://relaxng.org/ns/structure/1.0"
+         datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
+
+  <start>
+    <choice>
+      <ref name="definition"/>
+      <ref name="group"/>
+      <ref name="field"/>
+      <ref name="datasource"/>
+    </choice>
+  </start>
+
+  <!-- ============================================================ -->
+  <!-- values                                                       -->
+  <!-- ============================================================ -->
+
+  <!-- a value containing a placeholder -->
+  <define name="placeholder">
+    <data type="string">
+      <param name="pattern">.*[$].*</param>
+    </data>
+  </define>
+
+  <define name="integer">
+    <choice>
+      <data type="integer"/>
+      <ref name="placeholder"/>
+    </choice>
+  </define>
+
+  <define name="boolean">
+    <choice>
+      <value>true</value>
+      <value>false</value>
+      <value>True</value>
+      <value>False</value>
+      <value>1</value>
+      <value>0</value>
+      <ref name="placeholder"/>
+    </choice>
+  </define>
+
+  <!-- any attributes except the given ones become HDF5 attributes -->
+  <define name="otherAttributes">
+    <zeroOrMore>
+      <attribute>
+        <anyName>
+          <except>
+            <name>name</name>
+            <name>type</name>
+            <name>target</name>
+          </except>
+        </anyName>
+      </attribute>
+    </zeroOrMore>
+  </define>
+
+  <define name="anything">
+    <zeroOrMore>
+      <choice>
+        <element>
+          <anyName/>
+          <zeroOrMore>
+            <attribute><anyName/></attribute>
+          </zeroOrMore>
+          <ref name="anything"/>
+        </element>
+        <text/>
+      </choice>
+    </zeroOrMore>
+  </define>
+
+  <!-- ============================================================ -->
+  <!-- NXDL tags                                                    -->
+  <!-- ============================================================ -->
+
+  <define name="definition">
+    <element name="definition">
+      <zeroOrMore>
+        <attribute><anyName/></attribute>
+      </zeroOrMore>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="group"/>
+            <ref name="field"/>
+            <ref name="attribute"/>
+            <ref name="link"/>
+            <ref name="vds"/>
+            <ref name="datasource"/>
+            <ref name="doc"/>
+            <ref name="symbols"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="group">
+    <element name="group">
+      <optional>
+        <attribute name="name"/>
+      </optional>
+      <attribute name="type"/>
+      <ref name="otherAttributes"/>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="group"/>
+            <ref name="field"/>
+            <ref name="attribute"/>
+            <ref name="link"/>
+            <ref name="vds"/>
+            <ref name="doc"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="field">
+    <element name="field">
+      <attribute name="name"/>
+      <optional>
+        <attribute name="type"/>
+      </optional>
+      <ref name="otherAttributes"/>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="attribute"/>
+            <ref name="dimensions"/>
+            <ref name="chunk"/>
+            <ref name="strategy"/>
+            <ref name="datasource"/>
+            <ref name="doc"/>
+            <ref name="enumeration"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="attribute">
+    <element name="attribute">
+      <attribute name="name"/>
+      <optional>
+        <attribute name="type"/>
+      </optional>
+      <ref name="otherAttributes"/>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="dimensions"/>
+            <ref name="strategy"/>
+            <ref name="datasource"/>
+            <ref name="doc"/>
+            <ref name="enumeration"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="link">
+    <element name="link">
+      <attribute name="name"/>
+      <optional>
+        <attribute name="target"/>
+      </optional>
+      <ref name="otherAttributes"/>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="strategy"/>
+            <ref name="datasource"/>
+            <ref name="doc"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="dimensions">
+    <element name="dimensions">
+      <optional>
+        <attribute name="rank"><ref name="integer"/></attribute>
+      </optional>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="dim"/>
+            <ref name="doc"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="dim">
+    <element name="dim">
+      <attribute name="index"><ref name="integer"/></attribute>
+      <optional>
+        <attribute name="value"><ref name="integer"/></attribute>
+      </optional>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="strategy"/>
+            <ref name="datasource"/>
+            <ref name="doc"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="doc">
+    <element name="doc">
+      <zeroOrMore>
+        <attribute><anyName/></attribute>
+      </zeroOrMore>
+      <ref name="anything"/>
+    </element>
+  </define>
+
+  <define name="symbols">
+    <element name="symbols">
+      <zeroOrMore>
+        <attribute><anyName/></attribute>
+      </zeroOrMore>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="doc"/>
+            <element name="symbol">
+              <zeroOrMore>
+                <attribute><anyName/></attribute>
+              </zeroOrMore>
+              <ref name="anything"/>
+            </element>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="enumeration">
+    <element name="enumeration">
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="doc"/>
+            <element name="item">
+              <zeroOrMore>
+                <attribute><anyName/></attribute>
+              </zeroOrMore>
+              <ref name="anything"/>
+            </element>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <!-- ============================================================ -->
+  <!-- strategy, filter and chunk                                   -->
+  <!-- ============================================================ -->
+
+  <define name="strategy">
+    <element name="strategy">
+      <optional>
+        <attribute name="mode">
+          <choice>
+            <value>INIT</value>
+            <value>STEP</value>
+            <value>FINAL</value>
+            <value>POSTRUN</value>
+            <value>CONFIG</value>
+            <ref name="placeholder"/>
+          </choice>
+        </attribute>
+      </optional>
+      <optional><attribute name="trigger"/></optional>
+      <optional>
+        <attribute name="grows"><ref name="integer"/></attribute>
+      </optional>
+      <optional>
+        <attribute name="compression">
+          <choice>
+            <ref name="boolean"/>
+            <data type="integer"/>
+          </choice>
+        </attribute>
+      </optional>
+      <optional><attribute name="compression_opts"/></optional>
+      <optional>
+        <attribute name="rate"><ref name="integer"/></attribute>
+      </optional>
+      <optional>
+        <attribute name="shuffle"><ref name="boolean"/></attribute>
+      </optional>
+      <optional>
+        <attribute name="canfail"><ref name="boolean"/></attribute>
+      </optional>
+      <mixed>
+        <zeroOrMore>
+          <ref name="filter"/>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="filter">
+    <element name="filter">
+      <optional>
+        <attribute name="index"><ref name="integer"/></attribute>
+      </optional>
+      <optional>
+        <attribute name="id"><ref name="integer"/></attribute>
+      </optional>
+      <optional><attribute name="name"/></optional>
+      <optional><attribute name="cd_values"/></optional>
+      <optional>
+        <attribute name="availability">
+          <choice>
+            <value>mandatory</value>
+            <value>optional</value>
+            <ref name="placeholder"/>
+          </choice>
+        </attribute>
+      </optional>
+      <empty/>
+    </element>
+  </define>
+
+  <define name="chunk">
+    <element name="chunk">
+      <optional>
+        <attribute name="rank"><ref name="integer"/></attribute>
+      </optional>
+      <zeroOrMore>
+        <ref name="dim"/>
+      </zeroOrMore>
+    </element>
+  </define>
+
+  <!-- ============================================================ -->
+  <!-- virtual datasets                                             -->
+  <!-- ============================================================ -->
+
+  <define name="vds">
+    <element name="vds">
+      <attribute name="name"/>
+      <optional>
+        <attribute name="type"/>
+      </optional>
+      <ref name="otherAttributes"/>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="attribute"/>
+            <ref name="dimensions"/>
+            <ref name="strategy"/>
+            <ref name="map"/>
+            <ref name="doc"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="map">
+    <element name="map">
+      <optional><attribute name="name"/></optional>
+      <optional><attribute name="target"/></optional>
+      <optional><attribute name="filename"/></optional>
+      <optional><attribute name="fieldpath"/></optional>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="dimensions"/>
+            <ref name="selection"/>
+            <ref name="sourceview"/>
+            <ref name="strategy"/>
+            <ref name="datasource"/>
+            <ref name="doc"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="sourceview">
+    <element name="sourceview">
+      <zeroOrMore>
+        <choice>
+          <ref name="dimensions"/>
+          <ref name="selection"/>
+        </choice>
+      </zeroOrMore>
+    </element>
+  </define>
+
+  <define name="selection">
+    <element name="selection">
+      <optional>
+        <attribute name="rank"><ref name="integer"/></attribute>
+      </optional>
+      <zeroOrMore>
+        <choice>
+          <ref name="slab"/>
+          <ref name="slice"/>
+        </choice>
+      </zeroOrMore>
+    </element>
+  </define>
+
+  <define name="slab">
+    <element name="slab">
+      <attribute name="index"><ref name="integer"/></attribute>
+      <optional>
+        <attribute name="offset"><ref name="integer"/></attribute>
+      </optional>
+      <optional>
+        <attribute name="block"><ref name="integer"/></attribute>
+      </optional>
+      <optional>
+        <attribute name="count"><ref name="integer"/></attribute>
+      </optional>
+      <optional>
+        <attribute name="stride"><ref name="integer"/></attribute>
+      </optional>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="strategy"/>
+            <ref name="datasource"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="slice">
+    <element name="slice">
+      <attribute name="index"><ref name="integer"/></attribute>
+      <optional>
+        <attribute name="start"><ref name="integer"/></attribute>
+      </optional>
+      <optional>
+        <attribute name="stop"><ref name="integer"/></attribute>
+      </optional>
+      <optional>
+        <attribute name="step"><ref name="integer"/></attribute>
+      </optional>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="strategy"/>
+            <ref name="datasource"/>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <!-- ============================================================ -->
+  <!-- datasources                                                  -->
+  <!-- ============================================================ -->
+
+  <define name="datasource">
+    <element name="datasource">
+      <optional><attribute name="type"/></optional>
+      <optional><attribute name="name"/></optional>
+      <zeroOrMore>
+        <attribute>
+          <anyName>
+            <except>
+              <name>type</name>
+              <name>name</name>
+            </except>
+          </anyName>
+        </attribute>
+      </zeroOrMore>
+      <mixed>
+        <zeroOrMore>
+          <choice>
+            <ref name="record"/>
+            <ref name="device"/>
+            <ref name="database"/>
+            <ref name="query"/>
+            <ref name="result"/>
+            <ref name="datasource"/>
+            <ref name="doc"/>
+            <!-- tags of external datasource types -->
+            <element>
+              <anyName>
+                <except>
+                  <name>record</name>
+                  <name>device</name>
+                  <name>database</name>
+                  <name>query</name>
+                  <name>result</name>
+                  <name>datasource</name>
+                  <name>doc</name>
+                  <name>group</name>
+                  <name>field</name>
+                  <name>attribute</name>
+                  <name>link</name>
+                  <name>strategy</name>
+                </except>
+              </anyName>
+              <zeroOrMore>
+                <attribute><anyName/></attribute>
+              </zeroOrMore>
+              <ref name="anything"/>
+            </element>
+          </choice>
+        </zeroOrMore>
+      </mixed>
+    </element>
+  </define>
+
+  <define name="record">
+    <element name="record">
+      <attribute name="name"/>
+      <empty/>
+    </element>
+  </define>
+
+  <define name="device">
+    <element name="device">
+      <attribute name="name"/>
+      <optional>
+        <attribute name="member">
+          <choice>
+            <value>attribute</value>
+            <value>command</value>
+            <value>property</value>
+            <ref name="placeholder"/>
+          </choice>
+        </attribute>
+      </optional>
+      <optional><attribute name="hostname"/></optional>
+      <optional>
+        <attribute name="port"><ref name="integer"/></attribute>
+      </optional>
+      <optional><attribute name="encoding"/></optional>
+      <optional><attribute name="group"/></optional>
+      <empty/>
+    </element>
+  </define>
+
+  <define name="database">
+    <element name="database">
+      <optional>
+        <attribute name="dbtype">
+          <choice>
+            <value>MYSQL</value>
+            <value>PGSQL</value>
+            <value>ORACLE</value>
+            <ref name="placeholder"/>
+          </choice>
+        </attribute>
+      </optional>
+      <optional><attribute name="dbname"/></optional>
+      <optional><attribute name="hostname"/></optional>
+      <optional>
+        <attribute name="port"><ref name="integer"/></attribute>
+      </optional>
+      <optional><attribute name="user"/></optional>
+      <optional><attribute name="passwd"/></optional>
+      <optional><attribute name="mycnf"/></optional>
+      <optional><attribute name="mode"/></optional>
+      <!-- the content is an optional Oracle DSN string -->
+      <text/>
+    </element>
+  </define>
+
+  <define name="query">
+    <element name="query">
+      <optional>
+        <attribute name="format">
+          <choice>
+            <value>SCALAR</value>
+            <value>SPECTRUM</value>
+            <value>IMAGE</value>
+            <ref name="placeholder"/>
+          </choice>
+        </attribute>
+      </optional>
+      <text/>
+    </element>
+  </define>
+
+  <define name="result">
+    <element name="result">
+      <optional><attribute name="name"/></optional>
+      <text/>
+    </element>
+  </define>
+
+</grammar>

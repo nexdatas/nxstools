@@ -563,6 +563,7 @@ class SetUp(object):
             if admin:
                 servers = None
                 started = None
+                adminproxy = None
                 try:
                     adminproxy = tango.DeviceProxy(admin)
                     adminproxy.UpdateServersInfo()
@@ -570,6 +571,9 @@ class SetUp(object):
                     started = adminproxy.DevGetRunningServers(True)
                 except Exception:
                     pass
+                if servers and restart:
+                    started = self._waitForStarterInfo(
+                        adminproxy, name, servers, started)
                 if servers:
                     for vl in set(servers):
                         svl = vl.split('\t')[0]
@@ -642,6 +646,79 @@ class SetUp(object):
         return [sv for sv in self.db.get_server_list()
                 if (set(self.db.get_device_class_list(sv).value_string[:2])
                     & set(dvexported))]
+
+    def _matchingServers(self, name, servers):
+        """ provides registered servers matching the given name
+
+        :param name: server name, e.g. ``MacroServer/haso`` or ``MacroServer``
+        :type name: :obj:`str`
+        :param servers: registered servers
+        :type servers: :obj:`list` <:obj:`str`>
+        :returns: matching server names
+        :rtype: :obj:`list` <:obj:`str`>
+        """
+        matching = []
+        for vl in set(servers or []):
+            svl = vl.split('\t')[0]
+            cname = svl if '/' in name else svl.split('/')[0]
+            if cname == name:
+                matching.append(svl)
+        return matching
+
+    def _isProcessRunning(self, server):
+        """ checks if a process of the server runs on the local host
+
+        :param server: server name, e.g. ``MacroServer/haso``
+        :type server: :obj:`str`
+        :returns: True if the process is running
+        :rtype: :obj:`bool`
+        """
+        sserver = server.split("/")
+        if len(sserver) < 2:
+            return False
+        with subprocess.Popen(
+                "ps -ef | grep '%s %s' | grep -v grep"
+                % (sserver[0], sserver[1]),
+                stdout=subprocess.PIPE, shell=True) as proc:
+            res = str(proc.stdout.read(), "utf-8").split("\n")
+            proc.stdout.close()
+        return any(len(r.split()) > 2 for r in res)
+
+    def _waitForStarterInfo(self, adminproxy, name, servers, started,
+                            maxcnt=50):
+        """ waits until Starter reports the running servers
+
+        Just after its update Starter may not report a running server yet
+        or may not respond, so servers with a running process are waited
+        for before they are skipped as not running.
+
+        :param adminproxy: Starter device proxy
+        :type adminproxy: :class:`tango.DeviceProxy`
+        :param name: server name, e.g. ``MacroServer/haso`` or ``MacroServer``
+        :type name: :obj:`str`
+        :param servers: registered servers
+        :type servers: :obj:`list` <:obj:`str`>
+        :param started: running servers reported by Starter
+        :type started: :obj:`list` <:obj:`str`>
+        :param maxcnt: maximal number of tries, every 0.1 s
+        :type maxcnt: :obj:`int`
+        :returns: running servers reported by Starter
+        :rtype: :obj:`list` <:obj:`str`>
+        """
+        missing = [
+            svl for svl in self._matchingServers(name, servers)
+            if (not started or svl not in started)
+            and self._isProcessRunning(svl)]
+        cnt = 0
+        while missing and cnt < maxcnt and adminproxy is not None:
+            time.sleep(0.1)
+            cnt += 1
+            try:
+                started = adminproxy.DevGetRunningServers(True)
+            except Exception:
+                continue
+            missing = [svl for svl in missing if svl not in started]
+        return started
 
     def __registered_servers(self):
         """ returns registered Servers

@@ -17,6 +17,7 @@ Contents
    nxsdata
    nxsfileinfo
    nxsetup
+   nxsvalidate
    nxstools
        
 Indices and tables
