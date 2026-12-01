@@ -1,9 +1,12 @@
-2026-XX-YY Jan Kotanski <jankotan@gmail.com>
+2026-12-01 Jan Kotanski <jankotan@gmail.com>
 	* add nxsvalidate and nxstools.nxsvalidator validating XML configurations of the NeXus Data Writer by the RELAX NG schema nxstools/schemas/nxsconfig.rng
 	* add checks of groups and fields against the NeXus base classes to nxsvalidate (--nexus, --nxdl), the NeXus definitions are downloaded into a cache
 	* change the type of the absorber thickness field to NX_FLOAT
 	* add the monitor variable to the default and defaultinstrument components, i.e. the datasource of the monitor data field instead of the constant 1
-	* tagged as v4.74.X
+	* allow NXcomponent groups in NXinstrument in nxsvalidate
+	* wait in nxsetup restart until the Starter reports the restarted servers
+	* remove files created by the NXSCollect tests
+	* tagged as v4.74.0
 
 2026-11-28 Jan Kotanski <jankotan@gmail.com>
 	* import the blissdata streams modules in h5rediswriter, blissdata.redis_engine.encoding and blissdata.streams.base are deprecated
