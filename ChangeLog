@@ -1,3 +1,7 @@
+2026-12-04 Jan Kotanski <jankotan@gmail.com>
+	* fix source file names of virtual datasets mapped by h5file:///<absolute path>::<dataset> targets, i.e. /<path> instead of //<path> (#1032)
+	* tagged as v4.74.1
+
 2026-12-01 Jan Kotanski <jankotan@gmail.com>
 	* add nxsvalidate and nxstools.nxsvalidator validating XML configurations of the NeXus Data Writer by the RELAX NG schema nxstools/schemas/nxsconfig.rng
 	* add checks of groups and fields against the NeXus base classes to nxsvalidate (--nexus, --nxdl), the NeXus definitions are downloaded into a cache
