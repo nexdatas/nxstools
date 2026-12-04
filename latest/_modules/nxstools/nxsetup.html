@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nxstools.nxsetup &#8212; NXSTools 4.73.1 documentation</title>
+    <title>nxstools.nxsetup &#8212; NXSTools 4.74.1 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
     <link rel="stylesheet" type="text/css" href="../../_static/bootstrap-sphinx.css?v=4468db6d" />
-    <script src="../../_static/documentation_options.js?v=ca6caf46"></script>
+    <script src="../../_static/documentation_options.js?v=44375e88"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -34,7 +34,7 @@
         </button>
         <a class="navbar-brand" href="../../index.html">
           NXSTools</a>
-        <span class="navbar-text navbar-version pull-left"><b>4.73</b></span>
+        <span class="navbar-text navbar-version pull-left"><b>4.74</b></span>
       </div>
 
         <div class="collapse navbar-collapse nav-collapse">
@@ -113,6 +113,14 @@
 <li class="toctree-l2"><a class="reference internal" href="../../nxsetup.html#nxsetup-add-recorder-path">nxsetup add-recorder-path</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="../../nxsvalidate.html">nxsvalidate</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../nxsvalidate.html#description">Description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../nxsvalidate.html#synopsis">Synopsis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../nxsvalidate.html#example-output">Example output</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../nxsvalidate.html#nexus-base-classes">NeXus base classes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../nxsvalidate.html#python-api">Python API</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="../../nxstools.html">nxstools package</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../nxstools.html#submodules">Submodules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../nxstools.html#module-nxstools.filenamegenerator">nxstools.filenamegenerator module</a></li>
@@ -176,6 +184,7 @@
       <li><a class="reference external" href="../../index/../../latest/index.html">v:latest</a></li>
       <li><a class="reference external" href="../../index/../../stable/index.html">v:stable</a></li>
       
+      <li><a class="reference external" href="../../index/../../v4.74.1/index.html">v4.74.1</a></li>
       <li><a class="reference external" href="../../index/../../v4.73.1/index.html">v4.73.1</a></li>
       <li><a class="reference external" href="../../index/../../v4.72.0/index.html">v4.72.0</a></li>
       <li><a class="reference external" href="../../index/../../v4.71.0/index.html">v4.71.0</a></li>
@@ -781,6 +790,7 @@
             <span class="k">if</span> <span class="n">admin</span><span class="p">:</span>
                 <span class="n">servers</span> <span class="o">=</span> <span class="kc">None</span>
                 <span class="n">started</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="n">adminproxy</span> <span class="o">=</span> <span class="kc">None</span>
                 <span class="k">try</span><span class="p">:</span>
                     <span class="n">adminproxy</span> <span class="o">=</span> <span class="n">tango</span><span class="o">.</span><span class="n">DeviceProxy</span><span class="p">(</span><span class="n">admin</span><span class="p">)</span>
                     <span class="n">adminproxy</span><span class="o">.</span><span class="n">UpdateServersInfo</span><span class="p">()</span>
@@ -788,6 +798,9 @@
                     <span class="n">started</span> <span class="o">=</span> <span class="n">adminproxy</span><span class="o">.</span><span class="n">DevGetRunningServers</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
                 <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
                     <span class="k">pass</span>
+                <span class="k">if</span> <span class="n">servers</span> <span class="ow">and</span> <span class="n">restart</span><span class="p">:</span>
+                    <span class="n">started</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_waitForStarterInfo</span><span class="p">(</span>
+                        <span class="n">adminproxy</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">servers</span><span class="p">,</span> <span class="n">started</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">servers</span><span class="p">:</span>
                     <span class="k">for</span> <span class="n">vl</span> <span class="ow">in</span> <span class="nb">set</span><span class="p">(</span><span class="n">servers</span><span class="p">):</span>
                         <span class="n">svl</span> <span class="o">=</span> <span class="n">vl</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\t</span><span class="s1">&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
@@ -861,6 +874,79 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">sv</span> <span class="k">for</span> <span class="n">sv</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">get_server_list</span><span class="p">()</span>
                 <span class="k">if</span> <span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">get_device_class_list</span><span class="p">(</span><span class="n">sv</span><span class="p">)</span><span class="o">.</span><span class="n">value_string</span><span class="p">[:</span><span class="mi">2</span><span class="p">])</span>
                     <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">dvexported</span><span class="p">))]</span>
+
+    <span class="k">def</span> <span class="nf">_matchingServers</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">servers</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; provides registered servers matching the given name</span>
+
+<span class="sd">        :param name: server name, e.g. ``MacroServer/haso`` or ``MacroServer``</span>
+<span class="sd">        :type name: :obj:`str`</span>
+<span class="sd">        :param servers: registered servers</span>
+<span class="sd">        :type servers: :obj:`list` &lt;:obj:`str`&gt;</span>
+<span class="sd">        :returns: matching server names</span>
+<span class="sd">        :rtype: :obj:`list` &lt;:obj:`str`&gt;</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">matching</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">vl</span> <span class="ow">in</span> <span class="nb">set</span><span class="p">(</span><span class="n">servers</span> <span class="ow">or</span> <span class="p">[]):</span>
+            <span class="n">svl</span> <span class="o">=</span> <span class="n">vl</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\t</span><span class="s1">&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">cname</span> <span class="o">=</span> <span class="n">svl</span> <span class="k">if</span> <span class="s1">&#39;/&#39;</span> <span class="ow">in</span> <span class="n">name</span> <span class="k">else</span> <span class="n">svl</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;/&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">cname</span> <span class="o">==</span> <span class="n">name</span><span class="p">:</span>
+                <span class="n">matching</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">svl</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">matching</span>
+
+    <span class="k">def</span> <span class="nf">_isProcessRunning</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">server</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; checks if a process of the server runs on the local host</span>
+
+<span class="sd">        :param server: server name, e.g. ``MacroServer/haso``</span>
+<span class="sd">        :type server: :obj:`str`</span>
+<span class="sd">        :returns: True if the process is running</span>
+<span class="sd">        :rtype: :obj:`bool`</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">sserver</span> <span class="o">=</span> <span class="n">server</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;/&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sserver</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">with</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">(</span>
+                <span class="s2">&quot;ps -ef | grep &#39;</span><span class="si">%s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">&#39; | grep -v grep&quot;</span>
+                <span class="o">%</span> <span class="p">(</span><span class="n">sserver</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">sserver</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span> <span class="n">shell</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">proc</span><span class="p">:</span>
+            <span class="n">res</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">read</span><span class="p">(),</span> <span class="s2">&quot;utf-8&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">proc</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="o">&gt;</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">res</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">_waitForStarterInfo</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">adminproxy</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">servers</span><span class="p">,</span> <span class="n">started</span><span class="p">,</span>
+                            <span class="n">maxcnt</span><span class="o">=</span><span class="mi">50</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; waits until Starter reports the running servers</span>
+
+<span class="sd">        Just after its update Starter may not report a running server yet</span>
+<span class="sd">        or may not respond, so servers with a running process are waited</span>
+<span class="sd">        for before they are skipped as not running.</span>
+
+<span class="sd">        :param adminproxy: Starter device proxy</span>
+<span class="sd">        :type adminproxy: :class:`tango.DeviceProxy`</span>
+<span class="sd">        :param name: server name, e.g. ``MacroServer/haso`` or ``MacroServer``</span>
+<span class="sd">        :type name: :obj:`str`</span>
+<span class="sd">        :param servers: registered servers</span>
+<span class="sd">        :type servers: :obj:`list` &lt;:obj:`str`&gt;</span>
+<span class="sd">        :param started: running servers reported by Starter</span>
+<span class="sd">        :type started: :obj:`list` &lt;:obj:`str`&gt;</span>
+<span class="sd">        :param maxcnt: maximal number of tries, every 0.1 s</span>
+<span class="sd">        :type maxcnt: :obj:`int`</span>
+<span class="sd">        :returns: running servers reported by Starter</span>
+<span class="sd">        :rtype: :obj:`list` &lt;:obj:`str`&gt;</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">svl</span> <span class="k">for</span> <span class="n">svl</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_matchingServers</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">servers</span><span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">started</span> <span class="ow">or</span> <span class="n">svl</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">started</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_isProcessRunning</span><span class="p">(</span><span class="n">svl</span><span class="p">)]</span>
+        <span class="n">cnt</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="n">missing</span> <span class="ow">and</span> <span class="n">cnt</span> <span class="o">&lt;</span> <span class="n">maxcnt</span> <span class="ow">and</span> <span class="n">adminproxy</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+            <span class="n">cnt</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">started</span> <span class="o">=</span> <span class="n">adminproxy</span><span class="o">.</span><span class="n">DevGetRunningServers</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">svl</span> <span class="k">for</span> <span class="n">svl</span> <span class="ow">in</span> <span class="n">missing</span> <span class="k">if</span> <span class="n">svl</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">started</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">started</span>
 
     <span class="k">def</span> <span class="nf">__registered_servers</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot; returns registered Servers</span>
