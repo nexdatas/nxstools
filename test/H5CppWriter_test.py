@@ -4762,6 +4762,55 @@ class H5CppWriterTest(unittest.TestCase):
             os.remove(fname3)
             os.remove(self._fname)
 
+    def test_h5cpp_vitualfield_h5file_target(self):
+        """ value references like h5file:///<path>::<dataset> """
+        fun = sys._getframe().f_code.co_name
+        print("Run: %s.%s() " % (self.__class__.__name__, fun))
+        if not H5CppWriter.is_vds_supported():
+            print("Skip the test: VDS not supported")
+            return
+        import h5py
+        self._fname = '%s/%s%s.h5' % (
+            os.getcwd(), self.__class__.__name__, fun)
+        fnames = ['%s/%s%s_%s.h5' % (
+            os.getcwd(), self.__class__.__name__, fun, i) for i in range(2)]
+        try:
+            for i, fname in enumerate(fnames):
+                with h5py.File(fname, "w") as sf:
+                    sf.create_dataset(
+                        "data", data=np.full([4, 3], i + 1, dtype="uint16"))
+
+            fl = H5CppWriter.create_file(self._fname, overwrite=True)
+            rt = fl.root()
+            entry = rt.create_group("entry", "NXentry")
+            dt = entry.create_group("data", "NXdata")
+            vfl = H5CppWriter.virtual_field_layout(
+                [2, 4, 3], "uint16", parent=dt)
+            for i, fname in enumerate(fnames):
+                vfl.append_vmap(
+                    {"target": "h5file://%s::/data" % fname,
+                     "shape": [4, 3], "dtype": "uint16",
+                     "key": [i, [0, 4], [0, 3]]})
+            vfl.process_target_field_views()
+            image = dt.create_virtual_field("data", vfl)
+            image.close()
+            dt.close()
+            entry.close()
+            fl.close()
+
+            with h5py.File(self._fname, "r") as fl:
+                ds = fl["entry/data/data"]
+                self.assertTrue(ds.is_virtual)
+                self.assertEqual(
+                    sorted(src.file_name for src in ds.virtual_sources()),
+                    sorted(fnames))
+                for i in range(2):
+                    self.assertTrue((ds[i] == i + 1).all())
+        finally:
+            for fname in fnames + [self._fname]:
+                if os.path.exists(fname):
+                    os.remove(fname)
+
     def test_h5cpp_vitualfield_image_interleaving(self):
         fun = sys._getframe().f_code.co_name
         print("Run: %s.%s() " % (self.__class__.__name__, fun))

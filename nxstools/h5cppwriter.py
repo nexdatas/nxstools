@@ -1824,6 +1824,9 @@ class H5CppVirtualFieldLayout(filewriter.FTVirtualFieldLayout):
                 target = vmap["target"]
                 if target.startswith("h5file:/"):
                     target = target[8:]
+                    if target.startswith("//"):
+                        # h5file:///<absolute path>
+                        target = target[1:]
                 if "::" in target:
                     filename, fieldpath = target.split("::")
                 elif ":/" in target:
