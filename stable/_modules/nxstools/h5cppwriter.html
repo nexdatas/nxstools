@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nxstools.h5cppwriter &#8212; NXSTools 4.74.0 documentation</title>
+    <title>nxstools.h5cppwriter &#8212; NXSTools 4.74.1 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
     <link rel="stylesheet" type="text/css" href="../../_static/bootstrap-sphinx.css?v=4468db6d" />
-    <script src="../../_static/documentation_options.js?v=e04fda91"></script>
+    <script src="../../_static/documentation_options.js?v=44375e88"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -184,7 +184,7 @@
       <li><a class="reference external" href="../../index/../../latest/index.html">v:latest</a></li>
       <li><a class="reference external" href="../../index/../../stable/index.html">v:stable</a></li>
       
-      <li><a class="reference external" href="../../index/../../v4.74.0/index.html">v4.74.0</a></li>
+      <li><a class="reference external" href="../../index/../../v4.74.1/index.html">v4.74.1</a></li>
       <li><a class="reference external" href="../../index/../../v4.73.1/index.html">v4.73.1</a></li>
       <li><a class="reference external" href="../../index/../../v4.72.0/index.html">v4.72.0</a></li>
       <li><a class="reference external" href="../../index/../../v4.71.0/index.html">v4.71.0</a></li>
@@ -2222,6 +2222,9 @@
                 <span class="n">target</span> <span class="o">=</span> <span class="n">vmap</span><span class="p">[</span><span class="s2">&quot;target&quot;</span><span class="p">]</span>
                 <span class="k">if</span> <span class="n">target</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;h5file:/&quot;</span><span class="p">):</span>
                     <span class="n">target</span> <span class="o">=</span> <span class="n">target</span><span class="p">[</span><span class="mi">8</span><span class="p">:]</span>
+                    <span class="k">if</span> <span class="n">target</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;//&quot;</span><span class="p">):</span>
+                        <span class="c1"># h5file:///&lt;absolute path&gt;</span>
+                        <span class="n">target</span> <span class="o">=</span> <span class="n">target</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
                 <span class="k">if</span> <span class="s2">&quot;::&quot;</span> <span class="ow">in</span> <span class="n">target</span><span class="p">:</span>
                     <span class="n">filename</span><span class="p">,</span> <span class="n">fieldpath</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;::&quot;</span><span class="p">)</span>
                 <span class="k">elif</span> <span class="s2">&quot;:/&quot;</span> <span class="ow">in</span> <span class="n">target</span><span class="p">:</span>
