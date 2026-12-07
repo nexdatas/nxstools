@@ -4177,6 +4177,54 @@ class H5PYWriterTest(unittest.TestCase):
                 if os.path.exists(fname):
                     os.remove(fname)
 
+    def test_h5py_vitualfield_h5file_target_frames(self):
+        """ value references to frames of a multi-frame dataset,
+        i.e. sourcekey selections beyond the shape of the source view """
+        fun = sys._getframe().f_code.co_name
+        print("Run: %s.%s() " % (self.__class__.__name__, fun))
+        if not H5PYWriter.is_vds_supported():
+            print("Skip the test: VDS not supported")
+            return
+        import h5py
+        self._fname = '%s/%s%s.h5' % (
+            os.getcwd(), self.__class__.__name__, fun)
+        srcname = '%s/%s%s_src.h5' % (
+            os.getcwd(), self.__class__.__name__, fun)
+        frames = np.arange(24, dtype="uint16").reshape(4, 3, 2)
+        order = [2, 0, 3, 1]
+        try:
+            with h5py.File(srcname, "w") as sf:
+                sf.create_dataset("entry/data", data=frames)
+
+            fl = H5PYWriter.create_file(self._fname, overwrite=True)
+            rt = fl.root()
+            entry = rt.create_group("entry", "NXentry")
+            dt = entry.create_group("data", "NXdata")
+            vfl = H5PYWriter.virtual_field_layout(
+                [4, 3, 2], "uint16", parent=dt)
+            for k in order:
+                # one frame per map item placed by the item counter
+                vfl.append_vmap(
+                    {"target": "h5file://%s::/entry/data" % srcname,
+                     "shape": [1, 3, 2],
+                     "sourcekey": [[k, k + 1], None, None]})
+            vfl.process_target_field_views()
+            image = dt.create_virtual_field("data", vfl)
+            image.close()
+            dt.close()
+            entry.close()
+            fl.close()
+
+            with h5py.File(self._fname, "r") as fl:
+                ds = fl["entry/data/data"]
+                self.assertTrue(ds.is_virtual)
+                self.assertEqual(ds.shape, (4, 3, 2))
+                self.assertTrue((ds[()] == frames[order]).all())
+        finally:
+            for fname in [srcname, self._fname]:
+                if os.path.exists(fname):
+                    os.remove(fname)
+
     def test_h5py_vitualfield_image_interleaving(self):
         fun = sys._getframe().f_code.co_name
         print("Run: %s.%s() " % (self.__class__.__name__, fun))

@@ -1,3 +1,7 @@
+2026-12-07 Jan Kotanski <jankotan@gmail.com>
+	* select frames of multi-frame source datasets of virtual datasets in h5pywriter, i.e. sourcekey selections beyond the shape of the source view, e.g. a frame index of value references h5file://<file>::<dataset>[<index>] (nxsrecselector#144)
+	* tagged as v4.74.2
+
 2026-12-04 Jan Kotanski <jankotan@gmail.com>
 	* fix source file names of virtual datasets mapped by h5file:///<absolute path>::<dataset> targets, i.e. /<path> instead of //<path> (#1032)
 	* tagged as v4.74.1
