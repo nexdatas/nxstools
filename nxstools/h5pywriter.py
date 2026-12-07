@@ -1522,11 +1522,12 @@ class H5PYVirtualFieldLayout(filewriter.FTVirtualFieldLayout):
         # else:
         key = _selection2slice(key, tuple(shape))
         if sourcekey is not None and sourcekey != filewriter.FTHyperslab():
+            vsource, sshape = self.__extendedSource(source, sourcekey)
             if is_mbs_supported():
-                sourcekey = _slice2selection(sourcekey, source.shape)
+                sourcekey = _slice2selection(sourcekey, sshape)
             else:
-                sourcekey = _selection2slice(sourcekey, source.shape)
-            self._h5object.__setitem__(key, source._h5object[sourcekey])
+                sourcekey = _selection2slice(sourcekey, sshape)
+            self._h5object.__setitem__(key, vsource[sourcekey])
         elif key is not None and not isinstance(key, int):
             try:
                 usel = unlimited_selection(key, shape)
@@ -1538,6 +1539,40 @@ class H5PYVirtualFieldLayout(filewriter.FTVirtualFieldLayout):
                 self._h5object.__setitem__(key, source._h5object)
         else:
             self._h5object.__setitem__(key, source._h5object)
+
+    @classmethod
+    def __extendedSource(cls, source, sourcekey):
+        """ provides a virtual source which contains the source selection,
+        e.g. a frame of a multi-frame dataset selected by its index
+        while the source view has the shape of one frame
+
+        :param source: target field view
+        :type source: :class:`H5PYTargetFieldView`
+        :param sourcekey: slide or selection
+        :type sourcekey: :obj:`tuple`
+        :returns: (virtual source, its shape) tuple
+        :rtype: (:class:`h5py.VirtualSource`, :obj:`list` < :obj:`int` >)
+        """
+        vsource = source._h5object
+        sshape = list(source.shape or [])
+        if not isinstance(sourcekey, tuple) or \
+           len(sourcekey) != len(sshape):
+            return vsource, source.shape
+        eshape = list(sshape)
+        for i, ky in enumerate(sourcekey):
+            stop = None
+            if isinstance(ky, slice):
+                stop = ky.stop
+            elif isinstance(ky, int) and ky >= 0:
+                stop = ky + 1
+            if stop is not None and stop != unlimited() \
+               and stop > eshape[i]:
+                eshape[i] = stop
+        if eshape == sshape:
+            return vsource, source.shape
+        return h5py.VirtualSource(
+            vsource.path, vsource.name, shape=tuple(eshape),
+            dtype=vsource.dtype), eshape
 
 
 class H5PYTargetFieldView(filewriter.FTTargetFieldView):
