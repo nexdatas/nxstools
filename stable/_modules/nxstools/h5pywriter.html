@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nxstools.h5pywriter &#8212; NXSTools 4.74.1 documentation</title>
+    <title>nxstools.h5pywriter &#8212; NXSTools 4.74.2 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
     <link rel="stylesheet" type="text/css" href="../../_static/bootstrap-sphinx.css?v=4468db6d" />
-    <script src="../../_static/documentation_options.js?v=44375e88"></script>
+    <script src="../../_static/documentation_options.js?v=73cfd4e2"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -184,6 +184,7 @@
       <li><a class="reference external" href="../../index/../../latest/index.html">v:latest</a></li>
       <li><a class="reference external" href="../../index/../../stable/index.html">v:stable</a></li>
       
+      <li><a class="reference external" href="../../index/../../v4.74.2/index.html">v4.74.2</a></li>
       <li><a class="reference external" href="../../index/../../v4.74.1/index.html">v4.74.1</a></li>
       <li><a class="reference external" href="../../index/../../v4.73.1/index.html">v4.73.1</a></li>
       <li><a class="reference external" href="../../index/../../v4.72.0/index.html">v4.72.0</a></li>
@@ -1899,11 +1900,12 @@
         <span class="c1"># else:</span>
         <span class="n">key</span> <span class="o">=</span> <span class="n">_selection2slice</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">shape</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">sourcekey</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">sourcekey</span> <span class="o">!=</span> <span class="n">filewriter</span><span class="o">.</span><span class="n">FTHyperslab</span><span class="p">():</span>
+            <span class="n">vsource</span><span class="p">,</span> <span class="n">sshape</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__extendedSource</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">sourcekey</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">is_mbs_supported</span><span class="p">():</span>
-                <span class="n">sourcekey</span> <span class="o">=</span> <span class="n">_slice2selection</span><span class="p">(</span><span class="n">sourcekey</span><span class="p">,</span> <span class="n">source</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+                <span class="n">sourcekey</span> <span class="o">=</span> <span class="n">_slice2selection</span><span class="p">(</span><span class="n">sourcekey</span><span class="p">,</span> <span class="n">sshape</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">sourcekey</span> <span class="o">=</span> <span class="n">_selection2slice</span><span class="p">(</span><span class="n">sourcekey</span><span class="p">,</span> <span class="n">source</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_h5object</span><span class="o">.</span><span class="fm">__setitem__</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">source</span><span class="o">.</span><span class="n">_h5object</span><span class="p">[</span><span class="n">sourcekey</span><span class="p">])</span>
+                <span class="n">sourcekey</span> <span class="o">=</span> <span class="n">_selection2slice</span><span class="p">(</span><span class="n">sourcekey</span><span class="p">,</span> <span class="n">sshape</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_h5object</span><span class="o">.</span><span class="fm">__setitem__</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">vsource</span><span class="p">[</span><span class="n">sourcekey</span><span class="p">])</span>
         <span class="k">elif</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">usel</span> <span class="o">=</span> <span class="n">unlimited_selection</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">shape</span><span class="p">)</span>
@@ -1915,7 +1917,41 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_h5object</span><span class="o">.</span><span class="fm">__setitem__</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">source</span><span class="o">.</span><span class="n">_h5object</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_h5object</span><span class="o">.</span><span class="fm">__setitem__</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">source</span><span class="o">.</span><span class="n">_h5object</span><span class="p">)</span></div>
-</div>
+
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span> <span class="nf">__extendedSource</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">sourcekey</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; provides a virtual source which contains the source selection,</span>
+<span class="sd">        e.g. a frame of a multi-frame dataset selected by its index</span>
+<span class="sd">        while the source view has the shape of one frame</span>
+
+<span class="sd">        :param source: target field view</span>
+<span class="sd">        :type source: :class:`H5PYTargetFieldView`</span>
+<span class="sd">        :param sourcekey: slide or selection</span>
+<span class="sd">        :type sourcekey: :obj:`tuple`</span>
+<span class="sd">        :returns: (virtual source, its shape) tuple</span>
+<span class="sd">        :rtype: (:class:`h5py.VirtualSource`, :obj:`list` &lt; :obj:`int` &gt;)</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">vsource</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">_h5object</span>
+        <span class="n">sshape</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="p">[])</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sourcekey</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="ow">or</span> \
+           <span class="nb">len</span><span class="p">(</span><span class="n">sourcekey</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sshape</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">vsource</span><span class="p">,</span> <span class="n">source</span><span class="o">.</span><span class="n">shape</span>
+        <span class="n">eshape</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">sshape</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ky</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sourcekey</span><span class="p">):</span>
+            <span class="n">stop</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ky</span><span class="p">,</span> <span class="nb">slice</span><span class="p">):</span>
+                <span class="n">stop</span> <span class="o">=</span> <span class="n">ky</span><span class="o">.</span><span class="n">stop</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ky</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="n">ky</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">stop</span> <span class="o">=</span> <span class="n">ky</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">stop</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">stop</span> <span class="o">!=</span> <span class="n">unlimited</span><span class="p">()</span> \
+               <span class="ow">and</span> <span class="n">stop</span> <span class="o">&gt;</span> <span class="n">eshape</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span>
+                <span class="n">eshape</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">stop</span>
+        <span class="k">if</span> <span class="n">eshape</span> <span class="o">==</span> <span class="n">sshape</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">vsource</span><span class="p">,</span> <span class="n">source</span><span class="o">.</span><span class="n">shape</span>
+        <span class="k">return</span> <span class="n">h5py</span><span class="o">.</span><span class="n">VirtualSource</span><span class="p">(</span>
+            <span class="n">vsource</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">vsource</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">eshape</span><span class="p">),</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">vsource</span><span class="o">.</span><span class="n">dtype</span><span class="p">),</span> <span class="n">eshape</span></div>
 
 
 
