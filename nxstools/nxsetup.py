@@ -228,6 +228,15 @@ knownHosts = {
 }
 
 
+#: (:obj:`int`) client timeout in ms of NeXus devices during their setup,
+#:    e.g. NXSRecSelector fetches its profile when configDevice is set
+SETUP_TIMEOUT = 30000
+
+#: (:obj:`float`) delay in seconds between retries of device calls,
+#:    longer than the minimal delay of reconnections in cppTango (1 s)
+RETRY_DELAY = 1.5
+
+
 class SetUp(object):
 
     """ setup NXSDataWriter, NXSConfigServer and NXSRecSelector Tango servers
@@ -248,6 +257,71 @@ class SetUp(object):
         self.writer_name = None
         #: (:obj:`str`) NeXus config server device name
         self.cserver_name = None
+
+    @classmethod
+    def _proxy(cls, device):
+        """ provides a device proxy with the setup timeout
+
+        :param device: device name
+        :type device: :obj:`str`
+        :returns: device proxy
+        :rtype: :class:`tango.DeviceProxy`
+        """
+        dp = tango.DeviceProxy(device)
+        dp.set_timeout_millis(SETUP_TIMEOUT)
+        return dp
+
+    @classmethod
+    def _retry(cls, method, *args, retries=5, delay=RETRY_DELAY):
+        """ calls a method and retries it after transient errors,
+        e.g. timeouts of a busy tango database or of a starting server
+
+        :param method: method to call
+        :type method: callable
+        :param args: method arguments
+        :type args: :obj:`list`
+        :param retries: number of calls
+        :type retries: :obj:`int`
+        :param delay: delay between calls in seconds
+        :type delay: :obj:`float`
+        :returns: method result
+        :rtype: `any`
+        """
+        for trial in range(retries):
+            try:
+                return method(*args)
+            except Exception:
+                if trial == retries - 1:
+                    raise
+                time.sleep(delay)
+
+    def _devStart(self, adminproxy, server, retries=20, delay=0.5):
+        """ starts a server with the Starter, retried until the Starter
+        starts it or reports it as running
+
+        :param adminproxy: Starter device proxy
+        :type adminproxy: :obj:`tango.DeviceProxy`
+        :param server: server name, e.g. ``NXSRecSelector/haso``
+        :type server: :obj:`str`
+        :param retries: number of tries
+        :type retries: :obj:`int`
+        :param delay: delay between tries in seconds
+        :type delay: :obj:`float`
+        """
+        for trial in range(retries):
+            try:
+                adminproxy.DevStart(server)
+                return
+            except Exception:
+                if trial == retries - 1:
+                    raise
+            time.sleep(delay)
+            try:
+                adminproxy.UpdateServersInfo()
+                if server in adminproxy.DevGetRunningServers(True):
+                    return
+            except Exception:
+                pass
 
     def changeRecorderPath(self, path, instance=None):
         """ adds a new recorder path
@@ -843,6 +917,8 @@ class SetUp(object):
             self.db.put_device_property(
                 admin, {"StartDsPath": startdspaths})
             adminproxy.Init()
+            # the Starter answers again after its initialization
+            self._retry(adminproxy.UpdateServersInfo)
 
         try:
             sinfo = self.db.get_server_info(new)
@@ -854,16 +930,16 @@ class SetUp(object):
         sinfo.host = host
         sinfo.mode = ctrl
         sinfo.level = level
-        self.db.put_server_info(sinfo)
-        adminproxy.UpdateServersInfo()
-        running = adminproxy.DevGetRunningServers(True)
+        self._retry(self.db.put_server_info, sinfo)
+        self._retry(adminproxy.UpdateServersInfo)
+        running = self._retry(adminproxy.DevGetRunningServers, True)
         # running = adminproxy.RunningServers
         if new not in running and not postpone:
-            adminproxy.DevStart(new)
+            self._devStart(adminproxy, new)
         else:
             print("%s NOT STARTED" % new)
 
-        adminproxy.UpdateServersInfo()
+        self._retry(adminproxy.UpdateServersInfo)
 
         if not postpone:
             sys.stdout.write("waiting for server ")
@@ -1057,12 +1133,12 @@ class SetUp(object):
                             postpone)
 
         if not postpone:
-            dp = tango.DeviceProxy(self.cserver_name)
-            if dp.state() != tango.DevState.ON:
+            dp = self._proxy(self.cserver_name)
+            if self._retry(dp.state) != tango.DevState.ON:
                 dp.Close()
             if jsonsettings:
-                dp = tango.DeviceProxy(self.cserver_name)
-                dp.JSONSettings = jsonsettings
+                dp = self._proxy(self.cserver_name)
+                self._retry(dp.write_attribute, "JSONSettings", jsonsettings)
             try:
                 dp.Open()
             except Exception:
@@ -1147,13 +1223,17 @@ class SetUp(object):
 
         if not postpone:
             if self.writer_name or self.cserver_name:
-                dp = tango.DeviceProxy(device_name)
-                dp.ping()
                 self.waitServerRunning(None, device_name)
+                # setting configDevice fetches the profile of the selector,
+                # i.e. it can take longer than the default timeout
+                dp = self._proxy(device_name)
+                self._retry(dp.ping)
                 if self.cserver_name:
-                    dp.configDevice = self.cserver_name
+                    self._retry(dp.write_attribute, "configDevice",
+                                self.cserver_name)
                 if self.writer_name:
-                    dp.writerDevice = self.writer_name
+                    self._retry(dp.write_attribute, "writerDevice",
+                                self.writer_name)
         return True
 
 

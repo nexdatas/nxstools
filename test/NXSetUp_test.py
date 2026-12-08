@@ -5410,5 +5410,85 @@ For more help:
                     pass
 
 
+class FakeStarter(object):
+    """ Starter stand-in failing for the first calls """
+
+    def __init__(self, failures=0, starts=False):
+        self.failures = failures
+        self.starts = starts
+        self.calls = []
+        self.running = []
+
+    def DevStart(self, server):
+        self.calls.append(("DevStart", server))
+        if self.failures:
+            self.failures -= 1
+            if self.starts:
+                # the server is started but the call fails
+                self.running.append(server)
+            raise Exception("Starter is busy")
+        self.running.append(server)
+
+    def UpdateServersInfo(self):
+        self.calls.append(("UpdateServersInfo",))
+
+    def DevGetRunningServers(self, flag):
+        return list(self.running)
+
+
+class NXSetUpRetryTest(unittest.TestCase):
+    """ retries of device calls during the setup, #979 """
+
+    def test_retry(self):
+        calls = []
+
+        def method(value):
+            calls.append(value)
+            if len(calls) < 3:
+                raise Exception("API_DeviceTimedOut")
+            return value * 2
+
+        self.assertEqual(
+            nxsetup.SetUp._retry(method, 21, retries=5, delay=0.01), 42)
+        self.assertEqual(calls, [21, 21, 21])
+
+        calls[:] = []
+        with self.assertRaises(Exception):
+            nxsetup.SetUp._retry(method, 21, retries=2, delay=0.01)
+        self.assertEqual(calls, [21, 21])
+
+    def test_dev_start(self):
+        setup = nxsetup.SetUp.__new__(nxsetup.SetUp)
+        server = "NXSRecSelector/haso"
+
+        # started at the first call
+        starter = FakeStarter()
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(starter.calls, [("DevStart", server)])
+
+        # started after failures of the Starter
+        starter = FakeStarter(failures=2)
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)] * 3)
+        self.assertEqual(starter.running, [server])
+
+        # started although the call failed, not started again
+        starter = FakeStarter(failures=5, starts=True)
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)])
+
+        # not started
+        starter = FakeStarter(failures=10)
+        with self.assertRaises(Exception):
+            setup._devStart(starter, server, retries=3, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)] * 3)
+
+
 if __name__ == '__main__':
     unittest.main()
