@@ -1,6 +1,7 @@
 2026-12-08 Jan Kotanski <jankotan@gmail.com>
 	* use a longer client timeout and retries of transient errors for NeXus devices set up by nxsetup, e.g. when configDevice and writerDevice of NXSRecSelector are set, retry DevStart of the Starter and wait for the Starter after its initialization (#979)
 	* run the NXSetUp tests of pixi with NXSRecSelector (#979)
+	* add an h5cppwriter test of frames of multi-frame source datasets selected by sourcekey (nxsrecselector#144)
 
 2026-12-07 Jan Kotanski <jankotan@gmail.com>
 	* select frames of multi-frame source datasets of virtual datasets in h5pywriter, i.e. sourcekey selections beyond the shape of the source view, e.g. a frame index of value references h5file://<file>::<dataset>[<index>] (nxsrecselector#144)
