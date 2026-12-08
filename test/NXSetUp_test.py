@@ -259,7 +259,19 @@ For more help:
             res = []
         return res
 
-    def stopServer(self, svname):
+    def stopServer(self, svname, maxcnt=300, delay=0.1):
+        """ stops a server and waits until its process is gone and the
+        Starter doesn't report it as running any more, otherwise a server
+        registered again under the same name may not be started (#979)
+
+        :param svname: server name, e.g. ``NXSDataWriter/haso``
+        :type svname: :obj:`str`
+        :param maxcnt: maximal number of checks
+        :type maxcnt: :obj:`int`
+        :param delay: delay between the checks in seconds
+        :type delay: :obj:`float`
+        """
+        adp = None
         # HardKillServer does not work
         try:
             admin = nxsetup.SetUp().getStarterName(self.host)
@@ -269,10 +281,10 @@ For more help:
         except Exception:
             pass
 
-        svname, instance = svname.split("/")
+        server, instance = svname.split("/")
         with subprocess.Popen(
                 "ps -ef | grep '%s %s' | grep -v grep" %
-                (svname, instance),
+                (server, instance),
                 stdout=subprocess.PIPE, shell=True) as proc:
 
             pipe = proc.stdout
@@ -284,6 +296,18 @@ For more help:
                         "kill -9 %s" % sr[1], stderr=subprocess.PIPE,
                         shell=True)
             pipe.close()
+
+        for _ in range(maxcnt):
+            running = []
+            if adp is not None:
+                try:
+                    adp.UpdateServersInfo()
+                    running = adp.DevGetRunningServers(True)
+                except Exception:
+                    running = []
+            if self.serverPid(svname) is None and svname not in running:
+                break
+            time.sleep(delay)
 
     def unregisterServer(self, svname, dvname=None):
         if dvname is not None:
@@ -304,7 +328,7 @@ For more help:
     def tearDown(self):
         print("tearing down ...")
         self._pool.tearDown()
-        self._ms.tearDown(True)
+        self._ms.tearDown()
 
     def runtest(self, argv):
         old_stdout = sys.stdout
@@ -5408,6 +5432,215 @@ For more help:
                             tsv.tearDown()
                 except Exception:
                     pass
+
+
+class FakeStarter(object):
+    """ Starter stand-in failing for the first calls """
+
+    def __init__(self, failures=0, starts=False):
+        self.failures = failures
+        self.starts = starts
+        self.calls = []
+        self.running = []
+
+    def DevStart(self, server):
+        self.calls.append(("DevStart", server))
+        if self.failures:
+            self.failures -= 1
+            if self.starts:
+                # the server is started but the call fails
+                self.running.append(server)
+            raise Exception("Starter is busy")
+        self.running.append(server)
+
+    def UpdateServersInfo(self):
+        self.calls.append(("UpdateServersInfo",))
+
+    def DevGetRunningServers(self, flag):
+        return list(self.running)
+
+
+class StaleStarter(FakeStarter):
+    """ Starter stand-in which reports a killed server for some updates """
+
+    def __init__(self, server, updates=3, forever=False):
+        FakeStarter.__init__(self)
+        self.running = [server]
+        self.updates = updates
+        self.forever = forever
+        self.killed = []
+
+    def HardKillServer(self, server):
+        self.killed.append(server)
+
+    def UpdateServersInfo(self):
+        FakeStarter.UpdateServersInfo(self)
+        if self.killed and not self.forever:
+            self.updates -= 1
+            if self.updates <= 0:
+                self.running = [s for s in self.running
+                                if s not in self.killed]
+
+
+class NXSetUpRetryTest(unittest.TestCase):
+    """ retries of device calls during the setup, #979 """
+
+    def test_clear_stale_server(self):
+        setup = nxsetup.SetUp.__new__(nxsetup.SetUp)
+        server = "NXSDataWriter/haso"
+
+        # the Starter notices the killed server after some updates
+        starter = StaleStarter(server, updates=3)
+        self.assertTrue(
+            setup._clearStaleServer(starter, server, maxcnt=10, delay=0.01))
+        self.assertEqual(starter.killed, [server])
+        self.assertEqual(starter.running, [])
+
+        # the Starter keeps reporting it
+        starter = StaleStarter(server, forever=True)
+        self.assertFalse(
+            setup._clearStaleServer(starter, server, maxcnt=5, delay=0.01))
+        self.assertEqual(starter.running, [server])
+
+    def test_server_alive(self):
+        self.assertFalse(
+            nxsetup.SetUp._isServerAlive(
+                "NoSuchServer/nxsetuptest979", delay=0.01))
+
+        # a transient error of the tango database is retried
+        calls = []
+
+        class Proxy(object):
+            def __init__(self, name):
+                calls.append(name)
+                if len(calls) < 3:
+                    raise Exception("API_DeviceTimedOut")
+
+            def set_timeout_millis(self, timeout):
+                pass
+
+            def ping(self):
+                return 1
+
+        orig = nxsetup.tango.DeviceProxy
+        try:
+            nxsetup.tango.DeviceProxy = Proxy
+            self.assertTrue(
+                nxsetup.SetUp._isServerAlive("NXSDataWriter/haso",
+                                             delay=0.01))
+            self.assertEqual(calls, ["dserver/NXSDataWriter/haso"] * 3)
+            calls[:] = []
+            self.assertFalse(
+                nxsetup.SetUp._isServerAlive("NXSDataWriter/haso",
+                                             retries=2, delay=0.01))
+        finally:
+            nxsetup.tango.DeviceProxy = orig
+
+    def test_retry(self):
+        calls = []
+
+        def method(value):
+            calls.append(value)
+            if len(calls) < 3:
+                raise Exception("API_DeviceTimedOut")
+            return value * 2
+
+        self.assertEqual(
+            nxsetup.SetUp._retry(method, 21, retries=5, delay=0.01), 42)
+        self.assertEqual(calls, [21, 21, 21])
+
+        calls[:] = []
+        with self.assertRaises(Exception):
+            nxsetup.SetUp._retry(method, 21, retries=2, delay=0.01)
+        self.assertEqual(calls, [21, 21])
+
+        # permanent errors are raised at once
+        def wrong(value):
+            calls.append(value)
+            raise ValueError("wrong JSONSettings")
+
+        calls[:] = []
+        with self.assertRaises(ValueError):
+            nxsetup.SetUp._retry(wrong, 21, retries=5, delay=0.01)
+        self.assertEqual(calls, [21])
+
+        # reasons of tango errors
+        def deverror(reason):
+            err = nxsetup.tango.DevError()
+            err.reason = reason
+            err.desc = "test"
+            return nxsetup.tango.DevFailed(err)
+
+        self.assertTrue(nxsetup.SetUp._isTransient(
+            deverror("API_DeviceTimedOut")))
+        self.assertTrue(nxsetup.SetUp._isTransient(
+            deverror("API_CantConnectToDevice")))
+        self.assertFalse(nxsetup.SetUp._isTransient(
+            deverror("DB_DeviceNotDefined")))
+        self.assertFalse(nxsetup.SetUp._isTransient(
+            deverror("API_AttrNotAllowed")))
+
+    def test_dev_start(self):
+        setup = nxsetup.SetUp.__new__(nxsetup.SetUp)
+        server = "NXSRecSelector/haso"
+        setup._isProcessRunning = lambda srv: False
+        setup._isServerAlive = lambda srv, retries=1: False
+
+        # started at the first call
+        starter = FakeStarter()
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(starter.calls, [("DevStart", server)])
+
+        # started after failures of the Starter
+        starter = FakeStarter(failures=2)
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)] * 3)
+        self.assertEqual(starter.running, [server])
+
+        # started although the call failed, not started again
+        starter = FakeStarter(failures=5, starts=True)
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)])
+
+        # starting, i.e. its process runs but the Starter doesn't report it
+        starter = FakeStarter(failures=10)
+        setup._isProcessRunning = lambda srv: srv == server
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)])
+        setup._isProcessRunning = lambda srv: False
+
+        # its admin device answers, e.g. on another host
+        starter = FakeStarter(failures=10)
+        setup._isServerAlive = lambda srv, retries=1: srv == server
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)])
+        setup._isServerAlive = lambda srv, retries=1: False
+
+        # not started
+        starter = FakeStarter(failures=10)
+        with self.assertRaises(Exception):
+            setup._devStart(starter, server, retries=3, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)] * 3)
+
+        # killed but still reported by the Starter, i.e. not trusted
+        starter = FakeStarter(failures=10)
+        starter.running = [server]
+        with self.assertRaises(Exception):
+            setup._devStart(starter, server, retries=3, delay=0.01,
+                            trustStarter=False)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)] * 3)
 
 
 if __name__ == '__main__':

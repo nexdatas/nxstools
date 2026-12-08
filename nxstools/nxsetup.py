@@ -228,6 +228,24 @@ knownHosts = {
 }
 
 
+#: (:obj:`int`) client timeout in ms of NeXus devices during their setup,
+#:    e.g. NXSRecSelector fetches its profile when configDevice is set
+SETUP_TIMEOUT = 30000
+
+#: (:obj:`float`) delay in seconds between retries of device calls,
+#:    longer than the minimal delay of reconnections in cppTango (1 s)
+RETRY_DELAY = 1.5
+
+#: (:obj:`list` <:obj:`str`>) reasons of transient tango errors which
+#:    are retried, e.g. of a busy tango database or a starting server
+TRANSIENT_ERRORS = [
+    "API_DeviceTimedOut", "API_CantConnectToDevice",
+    "API_CantConnectToDatabase", "API_DeviceNotExported",
+    "API_ServerNotRunning", "API_CommunicationFailed",
+    "API_CorbaException", "API_ConnectionFailed",
+]
+
+
 class SetUp(object):
 
     """ setup NXSDataWriter, NXSConfigServer and NXSRecSelector Tango servers
@@ -248,6 +266,157 @@ class SetUp(object):
         self.writer_name = None
         #: (:obj:`str`) NeXus config server device name
         self.cserver_name = None
+
+    @classmethod
+    def _proxy(cls, device):
+        """ provides a device proxy with the setup timeout
+
+        :param device: device name
+        :type device: :obj:`str`
+        :returns: device proxy
+        :rtype: :class:`tango.DeviceProxy`
+        """
+        dp = tango.DeviceProxy(device)
+        dp.set_timeout_millis(SETUP_TIMEOUT)
+        return dp
+
+    @classmethod
+    def _retry(cls, method, *args, retries=5, delay=RETRY_DELAY):
+        """ calls a method and retries it after transient errors,
+        e.g. timeouts of a busy tango database or of a starting server,
+        see :data:`TRANSIENT_ERRORS`, other errors are raised at once
+
+        :param method: method to call
+        :type method: callable
+        :param args: method arguments
+        :type args: :obj:`list`
+        :param retries: number of calls
+        :type retries: :obj:`int`
+        :param delay: delay between calls in seconds
+        :type delay: :obj:`float`
+        :returns: method result
+        :rtype: `any`
+        """
+        for trial in range(retries):
+            try:
+                return method(*args)
+            except Exception as e:
+                if trial == retries - 1 or not cls._isTransient(e):
+                    raise
+                time.sleep(delay)
+
+    @classmethod
+    def _isTransient(cls, error):
+        """ checks if an error is transient, i.e. worth a retry
+
+        :param error: raised error
+        :type error: :obj:`Exception`
+        :returns: True if the error is transient
+        :rtype: :obj:`bool`
+        """
+        if isinstance(error, tango.DevFailed):
+            reasons = [getattr(err, "reason", "") for err in error.args]
+        else:
+            reasons = [str(error)]
+        return any(tr in str(reason)
+                   for reason in reasons for tr in TRANSIENT_ERRORS)
+
+    def _devStart(self, adminproxy, server, retries=20, delay=0.5,
+                  trustStarter=True):
+        """ starts a server with the Starter, retried until the Starter
+        starts it, reports it as running, its process runs or its admin
+        device answers
+
+        :param adminproxy: Starter device proxy
+        :type adminproxy: :obj:`tango.DeviceProxy`
+        :param server: server name, e.g. ``NXSRecSelector/haso``
+        :type server: :obj:`str`
+        :param retries: number of tries
+        :type retries: :obj:`int`
+        :param delay: delay between tries in seconds
+        :type delay: :obj:`float`
+        :param trustStarter: accept servers which the Starter reports as
+                             running, i.e. False after a server was killed
+                             and the Starter still reports it
+        :type trustStarter: :obj:`bool`
+        """
+        for trial in range(retries):
+            try:
+                adminproxy.DevStart(server)
+                return
+            except Exception:
+                if trial == retries - 1:
+                    raise
+            time.sleep(delay)
+            # DevStart may fail after the Starter started the server,
+            # e.g. after a timeout, and the Starter reports only
+            # running servers, i.e. not servers which are starting
+            if self._isProcessRunning(server) or \
+               self._isServerAlive(server, retries=1):
+                return
+            if not trustStarter:
+                continue
+            try:
+                adminproxy.UpdateServersInfo()
+                if server in adminproxy.DevGetRunningServers(True):
+                    return
+            except Exception:
+                pass
+
+    @classmethod
+    def _isServerAlive(cls, server, retries=3, delay=RETRY_DELAY):
+        """ checks if the admin device of a server answers,
+        retried after errors, e.g. of a busy tango database
+
+        :param server: server name, e.g. ``NXSDataWriter/haso``
+        :type server: :obj:`str`
+        :param retries: number of checks
+        :type retries: :obj:`int`
+        :param delay: delay between checks in seconds
+        :type delay: :obj:`float`
+        :returns: True if the server process answers
+        :rtype: :obj:`bool`
+        """
+        def ping():
+            dp = tango.DeviceProxy("dserver/%s" % server)
+            dp.set_timeout_millis(3000)
+            dp.ping()
+
+        try:
+            cls._retry(ping, retries=retries, delay=delay)
+            return True
+        except Exception:
+            return False
+
+    def _clearStaleServer(self, adminproxy, server, maxcnt=150,
+                          delay=0.2):
+        """ removes a server which the Starter reports as running although
+        its process doesn't answer, e.g. after it was killed
+
+        :param adminproxy: Starter device proxy
+        :type adminproxy: :obj:`tango.DeviceProxy`
+        :param server: server name, e.g. ``NXSDataWriter/haso``
+        :type server: :obj:`str`
+        :param maxcnt: maximal number of checks of the Starter
+        :type maxcnt: :obj:`int`
+        :param delay: delay between the checks in seconds
+        :type delay: :obj:`float`
+        :returns: True if the Starter doesn't report the server any more
+        :rtype: :obj:`bool`
+        """
+        try:
+            adminproxy.HardKillServer(server)
+        except Exception:
+            pass
+        for _ in range(maxcnt):
+            try:
+                adminproxy.UpdateServersInfo()
+                if server not in adminproxy.DevGetRunningServers(True):
+                    return True
+            except Exception:
+                pass
+            time.sleep(delay)
+        return False
 
     def changeRecorderPath(self, path, instance=None):
         """ adds a new recorder path
@@ -825,7 +994,7 @@ class SetUp(object):
         admin = self.getStarterName(host)
         if not admin:
             raise Exception("Starter tango server is not running")
-        adminproxy = tango.DeviceProxy(admin)
+        adminproxy = self._retry(self._proxy, admin)
         startdspaths = self.db.get_device_property(
             admin,
             "StartDsPath")["StartDsPath"]
@@ -842,7 +1011,9 @@ class SetUp(object):
                 startdspaths.append('/usr/bin')
             self.db.put_device_property(
                 admin, {"StartDsPath": startdspaths})
-            adminproxy.Init()
+            self._retry(adminproxy.Init)
+            # the Starter answers again after its initialization
+            self._retry(adminproxy.UpdateServersInfo)
 
         try:
             sinfo = self.db.get_server_info(new)
@@ -854,21 +1025,48 @@ class SetUp(object):
         sinfo.host = host
         sinfo.mode = ctrl
         sinfo.level = level
-        self.db.put_server_info(sinfo)
-        adminproxy.UpdateServersInfo()
-        running = adminproxy.DevGetRunningServers(True)
+        self._retry(self.db.put_server_info, sinfo)
+        self._retry(adminproxy.UpdateServersInfo)
+        running = self._retry(adminproxy.DevGetRunningServers, True)
+        restarted = False
         # running = adminproxy.RunningServers
-        if new not in running and not postpone:
-            adminproxy.DevStart(new)
-        else:
+        if new in running and not postpone and \
+           not self._isProcessRunning(new) and \
+           not self._isServerAlive(new):
+            # the Starter didn't notice yet that the server was stopped,
+            # e.g. killed before it was registered again
+            print("%s is reported as running but it doesn't answer, "
+                  "restarting it" % new)
+            cleared = self._clearStaleServer(adminproxy, new)
+            if not cleared:
+                sys.stderr.write(
+                    "Warning: the Starter still reports %s as running "
+                    "after killing it, starting it\n" % new)
+                sys.stderr.flush()
+            # the server is killed, so it has to be started
+            self._devStart(adminproxy, new, trustStarter=cleared)
+            restarted = True
+        if postpone:
             print("%s NOT STARTED" % new)
+        elif restarted:
+            pass
+        elif new in running:
+            print("%s is already running" % new)
+        else:
+            self._devStart(adminproxy, new)
 
-        adminproxy.UpdateServersInfo()
+        self._retry(adminproxy.UpdateServersInfo)
 
         if not postpone:
             sys.stdout.write("waiting for server ")
             sys.stdout.flush()
-            return self.waitServerRunning(new, device, adminproxy)
+            started = self.waitServerRunning(new, device, adminproxy)
+            if not started:
+                sys.stderr.write(
+                    "Warning: %s is not running or %s is not exported\n"
+                    % (new, device))
+                sys.stderr.flush()
+            return started
 
     def createDataWriter(self, beamline, masterhost, postpone=False):
         """ creates data writer
@@ -1057,15 +1255,22 @@ class SetUp(object):
                             postpone)
 
         if not postpone:
-            dp = tango.DeviceProxy(self.cserver_name)
-            if dp.state() != tango.DevState.ON:
-                dp.Close()
+            dp = self._proxy(self.cserver_name)
+            if self._retry(dp.state) != tango.DevState.ON:
+                self._retry(dp.Close)
             if jsonsettings:
-                dp = tango.DeviceProxy(self.cserver_name)
-                dp.JSONSettings = jsonsettings
+                dp = self._proxy(self.cserver_name)
+                self._retry(dp.write_attribute, "JSONSettings",
+                            jsonsettings, retries=2)
             try:
-                dp.Open()
+                self._retry(dp.Open, retries=2)
             except Exception:
+                if not jsonsettings:
+                    print("createConfigServer: "
+                          "%s cannot connect the database" %
+                          self.cserver_name)
+                    return False
+                jsettings = {}
                 try:
                     jsettings = json.loads(jsonsettings)
                     jsettings['read_default_file'] = \
@@ -1147,13 +1352,17 @@ class SetUp(object):
 
         if not postpone:
             if self.writer_name or self.cserver_name:
-                dp = tango.DeviceProxy(device_name)
-                dp.ping()
                 self.waitServerRunning(None, device_name)
+                # setting configDevice fetches the profile of the selector,
+                # i.e. it can take longer than the default timeout
+                dp = self._proxy(device_name)
+                self._retry(dp.ping)
                 if self.cserver_name:
-                    dp.configDevice = self.cserver_name
+                    self._retry(dp.write_attribute, "configDevice",
+                                self.cserver_name, retries=2)
                 if self.writer_name:
-                    dp.writerDevice = self.writer_name
+                    self._retry(dp.write_attribute, "writerDevice",
+                                self.writer_name, retries=2)
         return True
 
 
