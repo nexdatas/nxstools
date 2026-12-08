@@ -5504,7 +5504,37 @@ class NXSetUpRetryTest(unittest.TestCase):
 
     def test_server_alive(self):
         self.assertFalse(
-            nxsetup.SetUp._isServerAlive("NoSuchServer/nxsetuptest979"))
+            nxsetup.SetUp._isServerAlive(
+                "NoSuchServer/nxsetuptest979", delay=0.01))
+
+        # a transient error of the tango database is retried
+        calls = []
+
+        class Proxy(object):
+            def __init__(self, name):
+                calls.append(name)
+                if len(calls) < 3:
+                    raise Exception("API_DeviceTimedOut")
+
+            def set_timeout_millis(self, timeout):
+                pass
+
+            def ping(self):
+                return 1
+
+        orig = nxsetup.tango.DeviceProxy
+        try:
+            nxsetup.tango.DeviceProxy = Proxy
+            self.assertTrue(
+                nxsetup.SetUp._isServerAlive("NXSDataWriter/haso",
+                                             delay=0.01))
+            self.assertEqual(calls, ["dserver/NXSDataWriter/haso"] * 3)
+            calls[:] = []
+            self.assertFalse(
+                nxsetup.SetUp._isServerAlive("NXSDataWriter/haso",
+                                             retries=2, delay=0.01))
+        finally:
+            nxsetup.tango.DeviceProxy = orig
 
     def test_retry(self):
         calls = []
@@ -5527,6 +5557,7 @@ class NXSetUpRetryTest(unittest.TestCase):
     def test_dev_start(self):
         setup = nxsetup.SetUp.__new__(nxsetup.SetUp)
         server = "NXSRecSelector/haso"
+        setup._isProcessRunning = lambda srv: False
 
         # started at the first call
         starter = FakeStarter()
@@ -5547,6 +5578,15 @@ class NXSetUpRetryTest(unittest.TestCase):
         self.assertEqual(
             [c for c in starter.calls if c[0] == "DevStart"],
             [("DevStart", server)])
+
+        # starting, i.e. its process runs but the Starter doesn't report it
+        starter = FakeStarter(failures=10)
+        setup._isProcessRunning = lambda srv: srv == server
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)])
+        setup._isProcessRunning = lambda srv: False
 
         # not started
         starter = FakeStarter(failures=10)

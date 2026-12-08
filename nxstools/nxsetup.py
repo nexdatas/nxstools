@@ -297,7 +297,7 @@ class SetUp(object):
 
     def _devStart(self, adminproxy, server, retries=20, delay=0.5):
         """ starts a server with the Starter, retried until the Starter
-        starts it or reports it as running
+        starts it, reports it as running or its process runs
 
         :param adminproxy: Starter device proxy
         :type adminproxy: :obj:`tango.DeviceProxy`
@@ -316,6 +316,11 @@ class SetUp(object):
                 if trial == retries - 1:
                     raise
             time.sleep(delay)
+            # DevStart may fail after the Starter started the server,
+            # e.g. after a timeout, and the Starter reports only
+            # running servers, i.e. not servers which are starting
+            if self._isProcessRunning(server):
+                return
             try:
                 adminproxy.UpdateServersInfo()
                 if server in adminproxy.DevGetRunningServers(True):
@@ -324,18 +329,26 @@ class SetUp(object):
                 pass
 
     @classmethod
-    def _isServerAlive(cls, server):
-        """ checks if the admin device of a server answers
+    def _isServerAlive(cls, server, retries=3, delay=RETRY_DELAY):
+        """ checks if the admin device of a server answers,
+        retried after errors, e.g. of a busy tango database
 
         :param server: server name, e.g. ``NXSDataWriter/haso``
         :type server: :obj:`str`
+        :param retries: number of checks
+        :type retries: :obj:`int`
+        :param delay: delay between checks in seconds
+        :type delay: :obj:`float`
         :returns: True if the server process answers
         :rtype: :obj:`bool`
         """
-        try:
+        def ping():
             dp = tango.DeviceProxy("dserver/%s" % server)
             dp.set_timeout_millis(3000)
             dp.ping()
+
+        try:
+            cls._retry(ping, retries=retries, delay=delay)
             return True
         except Exception:
             return False
@@ -982,13 +995,19 @@ class SetUp(object):
         running = self._retry(adminproxy.DevGetRunningServers, True)
         # running = adminproxy.RunningServers
         if new in running and not postpone and \
+           not self._isProcessRunning(new) and \
            not self._isServerAlive(new):
             # the Starter didn't notice yet that the server was stopped,
             # e.g. killed before it was registered again
             print("%s is reported as running but it doesn't answer, "
                   "restarting it" % new)
-            if self._clearStaleServer(adminproxy, new):
-                running = []
+            if not self._clearStaleServer(adminproxy, new):
+                sys.stderr.write(
+                    "Warning: the Starter still reports %s as running "
+                    "after killing it, starting it\n" % new)
+                sys.stderr.flush()
+            # the server is killed, so it has to be started
+            running = []
         if new not in running and not postpone:
             self._devStart(adminproxy, new)
         else:
@@ -1196,13 +1215,19 @@ class SetUp(object):
         if not postpone:
             dp = self._proxy(self.cserver_name)
             if self._retry(dp.state) != tango.DevState.ON:
-                dp.Close()
+                self._retry(dp.Close)
             if jsonsettings:
                 dp = self._proxy(self.cserver_name)
                 self._retry(dp.write_attribute, "JSONSettings", jsonsettings)
             try:
-                dp.Open()
+                self._retry(dp.Open, retries=2)
             except Exception:
+                if not jsonsettings:
+                    print("createConfigServer: "
+                          "%s cannot connect the database" %
+                          self.cserver_name)
+                    return False
+                jsettings = {}
                 try:
                     jsettings = json.loads(jsonsettings)
                     jsettings['read_default_file'] = \
