@@ -5554,10 +5554,37 @@ class NXSetUpRetryTest(unittest.TestCase):
             nxsetup.SetUp._retry(method, 21, retries=2, delay=0.01)
         self.assertEqual(calls, [21, 21])
 
+        # permanent errors are raised at once
+        def wrong(value):
+            calls.append(value)
+            raise ValueError("wrong JSONSettings")
+
+        calls[:] = []
+        with self.assertRaises(ValueError):
+            nxsetup.SetUp._retry(wrong, 21, retries=5, delay=0.01)
+        self.assertEqual(calls, [21])
+
+        # reasons of tango errors
+        def deverror(reason):
+            err = nxsetup.tango.DevError()
+            err.reason = reason
+            err.desc = "test"
+            return nxsetup.tango.DevFailed(err)
+
+        self.assertTrue(nxsetup.SetUp._isTransient(
+            deverror("API_DeviceTimedOut")))
+        self.assertTrue(nxsetup.SetUp._isTransient(
+            deverror("API_CantConnectToDevice")))
+        self.assertFalse(nxsetup.SetUp._isTransient(
+            deverror("DB_DeviceNotDefined")))
+        self.assertFalse(nxsetup.SetUp._isTransient(
+            deverror("API_AttrNotAllowed")))
+
     def test_dev_start(self):
         setup = nxsetup.SetUp.__new__(nxsetup.SetUp)
         server = "NXSRecSelector/haso"
         setup._isProcessRunning = lambda srv: False
+        setup._isServerAlive = lambda srv, retries=1: False
 
         # started at the first call
         starter = FakeStarter()
@@ -5588,10 +5615,29 @@ class NXSetUpRetryTest(unittest.TestCase):
             [("DevStart", server)])
         setup._isProcessRunning = lambda srv: False
 
+        # its admin device answers, e.g. on another host
+        starter = FakeStarter(failures=10)
+        setup._isServerAlive = lambda srv, retries=1: srv == server
+        setup._devStart(starter, server, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)])
+        setup._isServerAlive = lambda srv, retries=1: False
+
         # not started
         starter = FakeStarter(failures=10)
         with self.assertRaises(Exception):
             setup._devStart(starter, server, retries=3, delay=0.01)
+        self.assertEqual(
+            [c for c in starter.calls if c[0] == "DevStart"],
+            [("DevStart", server)] * 3)
+
+        # killed but still reported by the Starter, i.e. not trusted
+        starter = FakeStarter(failures=10)
+        starter.running = [server]
+        with self.assertRaises(Exception):
+            setup._devStart(starter, server, retries=3, delay=0.01,
+                            trustStarter=False)
         self.assertEqual(
             [c for c in starter.calls if c[0] == "DevStart"],
             [("DevStart", server)] * 3)
