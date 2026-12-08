@@ -328,7 +328,7 @@ For more help:
     def tearDown(self):
         print("tearing down ...")
         self._pool.tearDown()
-        self._ms.tearDown(True)
+        self._ms.tearDown()
 
     def runtest(self, argv):
         old_stdout = sys.stdout

@@ -3,6 +3,7 @@
 	* restart servers in nxsetup which the Starter reports as running although they don't answer, e.g. servers killed and registered again under the same name, and warn when a started server is not running or its device is not exported (#979)
 	* wait in the NXSetUp tests until stopped servers are gone and the Starter doesn't report them as running (#979)
 	* run the NXSetUp tests of pixi with NXSRecSelector (#979)
+	* remove the test servers MacroServer2 and TestServer2 and use test/MacroServer and test/TestServer, formerly MacroServer3 and TestServer3, directly in the tests and in pixi
 	* add an h5cppwriter test of frames of multi-frame source datasets selected by sourcekey (nxsrecselector#144)
 	* tagged as v4.74.3
 

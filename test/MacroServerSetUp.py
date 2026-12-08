@@ -22,7 +22,6 @@
 import os
 import sys
 import subprocess
-import shutil
 import time
 
 try:
@@ -80,8 +79,6 @@ class MacroServerSetUp(object):
     # \brief Common set up of Tango Server
     def setUp(self):
         print("\nsetting up...")
-        path = os.path.dirname(TestPool.__file__)
-        shutil.copy2("%s/MacroServer3" % path, "%s/MacroServer" % path)
         self.add()
         self.start()
 
@@ -137,13 +134,10 @@ class MacroServerSetUp(object):
 
     # test closer
     # \brief Common tear down of Tango Server
-    def tearDown(self, removeLink=False):
+    def tearDown(self):
         print("tearing down ...")
         self.delete()
         self.stop()
-        path = "%s/MacroServer" % os.path.dirname(TestPool.__file__)
-        if removeLink and os.path.exists(path):
-            os.remove(path)
 
     def delete(self):
         delete_server(self.server)
