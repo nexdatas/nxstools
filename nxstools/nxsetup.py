@@ -323,6 +323,53 @@ class SetUp(object):
             except Exception:
                 pass
 
+    @classmethod
+    def _isServerAlive(cls, server):
+        """ checks if the admin device of a server answers
+
+        :param server: server name, e.g. ``NXSDataWriter/haso``
+        :type server: :obj:`str`
+        :returns: True if the server process answers
+        :rtype: :obj:`bool`
+        """
+        try:
+            dp = tango.DeviceProxy("dserver/%s" % server)
+            dp.set_timeout_millis(3000)
+            dp.ping()
+            return True
+        except Exception:
+            return False
+
+    def _clearStaleServer(self, adminproxy, server, maxcnt=150,
+                          delay=0.2):
+        """ removes a server which the Starter reports as running although
+        its process doesn't answer, e.g. after it was killed
+
+        :param adminproxy: Starter device proxy
+        :type adminproxy: :obj:`tango.DeviceProxy`
+        :param server: server name, e.g. ``NXSDataWriter/haso``
+        :type server: :obj:`str`
+        :param maxcnt: maximal number of checks of the Starter
+        :type maxcnt: :obj:`int`
+        :param delay: delay between the checks in seconds
+        :type delay: :obj:`float`
+        :returns: True if the Starter doesn't report the server any more
+        :rtype: :obj:`bool`
+        """
+        try:
+            adminproxy.HardKillServer(server)
+        except Exception:
+            pass
+        for _ in range(maxcnt):
+            try:
+                adminproxy.UpdateServersInfo()
+                if server not in adminproxy.DevGetRunningServers(True):
+                    return True
+            except Exception:
+                pass
+            time.sleep(delay)
+        return False
+
     def changeRecorderPath(self, path, instance=None):
         """ adds a new recorder path
 
@@ -934,6 +981,14 @@ class SetUp(object):
         self._retry(adminproxy.UpdateServersInfo)
         running = self._retry(adminproxy.DevGetRunningServers, True)
         # running = adminproxy.RunningServers
+        if new in running and not postpone and \
+           not self._isServerAlive(new):
+            # the Starter didn't notice yet that the server was stopped,
+            # e.g. killed before it was registered again
+            print("%s is reported as running but it doesn't answer, "
+                  "restarting it" % new)
+            if self._clearStaleServer(adminproxy, new):
+                running = []
         if new not in running and not postpone:
             self._devStart(adminproxy, new)
         else:
@@ -944,7 +999,13 @@ class SetUp(object):
         if not postpone:
             sys.stdout.write("waiting for server ")
             sys.stdout.flush()
-            return self.waitServerRunning(new, device, adminproxy)
+            started = self.waitServerRunning(new, device, adminproxy)
+            if not started:
+                sys.stderr.write(
+                    "Warning: %s is not running or %s is not exported\n"
+                    % (new, device))
+                sys.stderr.flush()
+            return started
 
     def createDataWriter(self, beamline, masterhost, postpone=False):
         """ creates data writer

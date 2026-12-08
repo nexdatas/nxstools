@@ -259,7 +259,19 @@ For more help:
             res = []
         return res
 
-    def stopServer(self, svname):
+    def stopServer(self, svname, maxcnt=300, delay=0.1):
+        """ stops a server and waits until its process is gone and the
+        Starter doesn't report it as running any more, otherwise a server
+        registered again under the same name may not be started (#979)
+
+        :param svname: server name, e.g. ``NXSDataWriter/haso``
+        :type svname: :obj:`str`
+        :param maxcnt: maximal number of checks
+        :type maxcnt: :obj:`int`
+        :param delay: delay between the checks in seconds
+        :type delay: :obj:`float`
+        """
+        adp = None
         # HardKillServer does not work
         try:
             admin = nxsetup.SetUp().getStarterName(self.host)
@@ -269,10 +281,10 @@ For more help:
         except Exception:
             pass
 
-        svname, instance = svname.split("/")
+        server, instance = svname.split("/")
         with subprocess.Popen(
                 "ps -ef | grep '%s %s' | grep -v grep" %
-                (svname, instance),
+                (server, instance),
                 stdout=subprocess.PIPE, shell=True) as proc:
 
             pipe = proc.stdout
@@ -284,6 +296,18 @@ For more help:
                         "kill -9 %s" % sr[1], stderr=subprocess.PIPE,
                         shell=True)
             pipe.close()
+
+        for _ in range(maxcnt):
+            running = []
+            if adp is not None:
+                try:
+                    adp.UpdateServersInfo()
+                    running = adp.DevGetRunningServers(True)
+                except Exception:
+                    running = []
+            if self.serverPid(svname) is None and svname not in running:
+                break
+            time.sleep(delay)
 
     def unregisterServer(self, svname, dvname=None):
         if dvname is not None:
@@ -5436,8 +5460,51 @@ class FakeStarter(object):
         return list(self.running)
 
 
+class StaleStarter(FakeStarter):
+    """ Starter stand-in which reports a killed server for some updates """
+
+    def __init__(self, server, updates=3, forever=False):
+        FakeStarter.__init__(self)
+        self.running = [server]
+        self.updates = updates
+        self.forever = forever
+        self.killed = []
+
+    def HardKillServer(self, server):
+        self.killed.append(server)
+
+    def UpdateServersInfo(self):
+        FakeStarter.UpdateServersInfo(self)
+        if self.killed and not self.forever:
+            self.updates -= 1
+            if self.updates <= 0:
+                self.running = [s for s in self.running
+                                if s not in self.killed]
+
+
 class NXSetUpRetryTest(unittest.TestCase):
     """ retries of device calls during the setup, #979 """
+
+    def test_clear_stale_server(self):
+        setup = nxsetup.SetUp.__new__(nxsetup.SetUp)
+        server = "NXSDataWriter/haso"
+
+        # the Starter notices the killed server after some updates
+        starter = StaleStarter(server, updates=3)
+        self.assertTrue(
+            setup._clearStaleServer(starter, server, maxcnt=10, delay=0.01))
+        self.assertEqual(starter.killed, [server])
+        self.assertEqual(starter.running, [])
+
+        # the Starter keeps reporting it
+        starter = StaleStarter(server, forever=True)
+        self.assertFalse(
+            setup._clearStaleServer(starter, server, maxcnt=5, delay=0.01))
+        self.assertEqual(starter.running, [server])
+
+    def test_server_alive(self):
+        self.assertFalse(
+            nxsetup.SetUp._isServerAlive("NoSuchServer/nxsetuptest979"))
 
     def test_retry(self):
         calls = []
