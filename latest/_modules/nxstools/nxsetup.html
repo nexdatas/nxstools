@@ -431,6 +431,15 @@
 <span class="p">}</span>
 
 
+<span class="c1">#: (:obj:`int`) client timeout in ms of NeXus devices during their setup,</span>
+<span class="c1">#:    e.g. NXSRecSelector fetches its profile when configDevice is set</span>
+<span class="n">SETUP_TIMEOUT</span> <span class="o">=</span> <span class="mi">30000</span>
+
+<span class="c1">#: (:obj:`float`) delay in seconds between retries of device calls,</span>
+<span class="c1">#:    longer than the minimal delay of reconnections in cppTango (1 s)</span>
+<span class="n">RETRY_DELAY</span> <span class="o">=</span> <span class="mf">1.5</span>
+
+
 <div class="viewcode-block" id="SetUp">
 <a class="viewcode-back" href="../../nxstools.html#nxstools.nxsetup.SetUp">[docs]</a>
 <span class="k">class</span> <span class="nc">SetUp</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
@@ -453,6 +462,71 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">writer_name</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="c1">#: (:obj:`str`) NeXus config server device name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">cserver_name</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span> <span class="nf">_proxy</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">device</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; provides a device proxy with the setup timeout</span>
+
+<span class="sd">        :param device: device name</span>
+<span class="sd">        :type device: :obj:`str`</span>
+<span class="sd">        :returns: device proxy</span>
+<span class="sd">        :rtype: :class:`tango.DeviceProxy`</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">dp</span> <span class="o">=</span> <span class="n">tango</span><span class="o">.</span><span class="n">DeviceProxy</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+        <span class="n">dp</span><span class="o">.</span><span class="n">set_timeout_millis</span><span class="p">(</span><span class="n">SETUP_TIMEOUT</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">dp</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span> <span class="nf">_retry</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">retries</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">delay</span><span class="o">=</span><span class="n">RETRY_DELAY</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; calls a method and retries it after transient errors,</span>
+<span class="sd">        e.g. timeouts of a busy tango database or of a starting server</span>
+
+<span class="sd">        :param method: method to call</span>
+<span class="sd">        :type method: callable</span>
+<span class="sd">        :param args: method arguments</span>
+<span class="sd">        :type args: :obj:`list`</span>
+<span class="sd">        :param retries: number of calls</span>
+<span class="sd">        :type retries: :obj:`int`</span>
+<span class="sd">        :param delay: delay between calls in seconds</span>
+<span class="sd">        :type delay: :obj:`float`</span>
+<span class="sd">        :returns: method result</span>
+<span class="sd">        :rtype: `any`</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">trial</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">retries</span><span class="p">):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">method</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">trial</span> <span class="o">==</span> <span class="n">retries</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="k">raise</span>
+                <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">delay</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">_devStart</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">adminproxy</span><span class="p">,</span> <span class="n">server</span><span class="p">,</span> <span class="n">retries</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">delay</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; starts a server with the Starter, retried until the Starter</span>
+<span class="sd">        starts it or reports it as running</span>
+
+<span class="sd">        :param adminproxy: Starter device proxy</span>
+<span class="sd">        :type adminproxy: :obj:`tango.DeviceProxy`</span>
+<span class="sd">        :param server: server name, e.g. ``NXSRecSelector/haso``</span>
+<span class="sd">        :type server: :obj:`str`</span>
+<span class="sd">        :param retries: number of tries</span>
+<span class="sd">        :type retries: :obj:`int`</span>
+<span class="sd">        :param delay: delay between tries in seconds</span>
+<span class="sd">        :type delay: :obj:`float`</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">trial</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">retries</span><span class="p">):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">adminproxy</span><span class="o">.</span><span class="n">DevStart</span><span class="p">(</span><span class="n">server</span><span class="p">)</span>
+                <span class="k">return</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">trial</span> <span class="o">==</span> <span class="n">retries</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="k">raise</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">delay</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">adminproxy</span><span class="o">.</span><span class="n">UpdateServersInfo</span><span class="p">()</span>
+                <span class="k">if</span> <span class="n">server</span> <span class="ow">in</span> <span class="n">adminproxy</span><span class="o">.</span><span class="n">DevGetRunningServers</span><span class="p">(</span><span class="kc">True</span><span class="p">):</span>
+                    <span class="k">return</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="k">pass</span>
 
 <div class="viewcode-block" id="SetUp.changeRecorderPath">
 <a class="viewcode-back" href="../../nxstools.html#nxstools.nxsetup.SetUp.changeRecorderPath">[docs]</a>
@@ -1075,6 +1149,8 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">put_device_property</span><span class="p">(</span>
                 <span class="n">admin</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;StartDsPath&quot;</span><span class="p">:</span> <span class="n">startdspaths</span><span class="p">})</span>
             <span class="n">adminproxy</span><span class="o">.</span><span class="n">Init</span><span class="p">()</span>
+            <span class="c1"># the Starter answers again after its initialization</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="n">adminproxy</span><span class="o">.</span><span class="n">UpdateServersInfo</span><span class="p">)</span>
 
         <span class="k">try</span><span class="p">:</span>
             <span class="n">sinfo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">get_server_info</span><span class="p">(</span><span class="n">new</span><span class="p">)</span>
@@ -1086,16 +1162,16 @@
         <span class="n">sinfo</span><span class="o">.</span><span class="n">host</span> <span class="o">=</span> <span class="n">host</span>
         <span class="n">sinfo</span><span class="o">.</span><span class="n">mode</span> <span class="o">=</span> <span class="n">ctrl</span>
         <span class="n">sinfo</span><span class="o">.</span><span class="n">level</span> <span class="o">=</span> <span class="n">level</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">put_server_info</span><span class="p">(</span><span class="n">sinfo</span><span class="p">)</span>
-        <span class="n">adminproxy</span><span class="o">.</span><span class="n">UpdateServersInfo</span><span class="p">()</span>
-        <span class="n">running</span> <span class="o">=</span> <span class="n">adminproxy</span><span class="o">.</span><span class="n">DevGetRunningServers</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">put_server_info</span><span class="p">,</span> <span class="n">sinfo</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="n">adminproxy</span><span class="o">.</span><span class="n">UpdateServersInfo</span><span class="p">)</span>
+        <span class="n">running</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="n">adminproxy</span><span class="o">.</span><span class="n">DevGetRunningServers</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
         <span class="c1"># running = adminproxy.RunningServers</span>
         <span class="k">if</span> <span class="n">new</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">running</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">postpone</span><span class="p">:</span>
-            <span class="n">adminproxy</span><span class="o">.</span><span class="n">DevStart</span><span class="p">(</span><span class="n">new</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_devStart</span><span class="p">(</span><span class="n">adminproxy</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="si">%s</span><span class="s2"> NOT STARTED&quot;</span> <span class="o">%</span> <span class="n">new</span><span class="p">)</span>
 
-        <span class="n">adminproxy</span><span class="o">.</span><span class="n">UpdateServersInfo</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="n">adminproxy</span><span class="o">.</span><span class="n">UpdateServersInfo</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">postpone</span><span class="p">:</span>
             <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;waiting for server &quot;</span><span class="p">)</span>
@@ -1297,12 +1373,12 @@
                             <span class="n">postpone</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">postpone</span><span class="p">:</span>
-            <span class="n">dp</span> <span class="o">=</span> <span class="n">tango</span><span class="o">.</span><span class="n">DeviceProxy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cserver_name</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">dp</span><span class="o">.</span><span class="n">state</span><span class="p">()</span> <span class="o">!=</span> <span class="n">tango</span><span class="o">.</span><span class="n">DevState</span><span class="o">.</span><span class="n">ON</span><span class="p">:</span>
+            <span class="n">dp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_proxy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cserver_name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="n">dp</span><span class="o">.</span><span class="n">state</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tango</span><span class="o">.</span><span class="n">DevState</span><span class="o">.</span><span class="n">ON</span><span class="p">:</span>
                 <span class="n">dp</span><span class="o">.</span><span class="n">Close</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">jsonsettings</span><span class="p">:</span>
-                <span class="n">dp</span> <span class="o">=</span> <span class="n">tango</span><span class="o">.</span><span class="n">DeviceProxy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cserver_name</span><span class="p">)</span>
-                <span class="n">dp</span><span class="o">.</span><span class="n">JSONSettings</span> <span class="o">=</span> <span class="n">jsonsettings</span>
+                <span class="n">dp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_proxy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cserver_name</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="n">dp</span><span class="o">.</span><span class="n">write_attribute</span><span class="p">,</span> <span class="s2">&quot;JSONSettings&quot;</span><span class="p">,</span> <span class="n">jsonsettings</span><span class="p">)</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">dp</span><span class="o">.</span><span class="n">Open</span><span class="p">()</span>
             <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
@@ -1390,13 +1466,17 @@
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">postpone</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">writer_name</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">cserver_name</span><span class="p">:</span>
-                <span class="n">dp</span> <span class="o">=</span> <span class="n">tango</span><span class="o">.</span><span class="n">DeviceProxy</span><span class="p">(</span><span class="n">device_name</span><span class="p">)</span>
-                <span class="n">dp</span><span class="o">.</span><span class="n">ping</span><span class="p">()</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">waitServerRunning</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">device_name</span><span class="p">)</span>
+                <span class="c1"># setting configDevice fetches the profile of the selector,</span>
+                <span class="c1"># i.e. it can take longer than the default timeout</span>
+                <span class="n">dp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_proxy</span><span class="p">(</span><span class="n">device_name</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="n">dp</span><span class="o">.</span><span class="n">ping</span><span class="p">)</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cserver_name</span><span class="p">:</span>
-                    <span class="n">dp</span><span class="o">.</span><span class="n">configDevice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cserver_name</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="n">dp</span><span class="o">.</span><span class="n">write_attribute</span><span class="p">,</span> <span class="s2">&quot;configDevice&quot;</span><span class="p">,</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">cserver_name</span><span class="p">)</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">writer_name</span><span class="p">:</span>
-                    <span class="n">dp</span><span class="o">.</span><span class="n">writerDevice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">writer_name</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_retry</span><span class="p">(</span><span class="n">dp</span><span class="o">.</span><span class="n">write_attribute</span><span class="p">,</span> <span class="s2">&quot;writerDevice&quot;</span><span class="p">,</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">writer_name</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">True</span></div>
 </div>
 

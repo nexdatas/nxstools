@@ -1199,6 +1199,7 @@
 <li><a class="reference internal" href="#nxstools.nxsetup.MoveProp.run"><code class="docutils literal notranslate"><span class="pre">MoveProp.run()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#nxstools.nxsetup.RETRY_DELAY"><code class="docutils literal notranslate"><span class="pre">RETRY_DELAY</span></code></a></li>
 <li><a class="reference internal" href="#nxstools.nxsetup.Restart"><code class="docutils literal notranslate"><span class="pre">Restart</span></code></a><ul>
 <li><a class="reference internal" href="#nxstools.nxsetup.Restart.create"><code class="docutils literal notranslate"><span class="pre">Restart.create()</span></code></a></li>
 <li><a class="reference internal" href="#nxstools.nxsetup.Restart.description"><code class="docutils literal notranslate"><span class="pre">Restart.description</span></code></a></li>
@@ -1206,6 +1207,7 @@
 <li><a class="reference internal" href="#nxstools.nxsetup.Restart.run"><code class="docutils literal notranslate"><span class="pre">Restart.run()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#nxstools.nxsetup.SETUP_TIMEOUT"><code class="docutils literal notranslate"><span class="pre">SETUP_TIMEOUT</span></code></a></li>
 <li><a class="reference internal" href="#nxstools.nxsetup.Set"><code class="docutils literal notranslate"><span class="pre">Set</span></code></a><ul>
 <li><a class="reference internal" href="#nxstools.nxsetup.Set.create"><code class="docutils literal notranslate"><span class="pre">Set.create()</span></code></a></li>
 <li><a class="reference internal" href="#nxstools.nxsetup.Set.description"><code class="docutils literal notranslate"><span class="pre">Set.description</span></code></a></li>
@@ -11167,6 +11169,13 @@ and its [default value, doc string]</p>
 
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="nxstools.nxsetup.RETRY_DELAY">
+<span class="sig-prename descclassname"><span class="pre">nxstools.nxsetup.</span></span><span class="sig-name descname"><span class="pre">RETRY_DELAY</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.5</span></em><a class="headerlink" href="#nxstools.nxsetup.RETRY_DELAY" title="Link to this definition">¶</a></dt>
+<dd><p>(<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">float</span></code></a>) delay in seconds between retries of device calls,
+longer than the minimal delay of reconnections in cppTango (1 s)</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="nxstools.nxsetup.Restart">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">nxstools.nxsetup.</span></span><span class="sig-name descname"><span class="pre">Restart</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parser</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/nxstools/nxsetup.html#Restart"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nxstools.nxsetup.Restart" title="Link to this definition">¶</a></dt>
@@ -11207,6 +11216,13 @@ and its [default value, doc string]</p>
 </dl>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="nxstools.nxsetup.SETUP_TIMEOUT">
+<span class="sig-prename descclassname"><span class="pre">nxstools.nxsetup.</span></span><span class="sig-name descname"><span class="pre">SETUP_TIMEOUT</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30000</span></em><a class="headerlink" href="#nxstools.nxsetup.SETUP_TIMEOUT" title="Link to this definition">¶</a></dt>
+<dd><p>(<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">int</span></code></a>) client timeout in ms of NeXus devices during their setup,
+e.g. NXSRecSelector fetches its profile when configDevice is set</p>
 </dd></dl>
 
 <dl class="py class">
