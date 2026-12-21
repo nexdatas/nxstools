@@ -104,7 +104,7 @@ class WriterSetUp(object):
         delete_server(self.new_device_info_writer.server)
 
         with subprocess.Popen(
-                "ps -ef | grep 'NXSDataWriter %s' | grep -v grep"
+                "ps -efww | grep 'NXSDataWriter %s' | grep -v grep"
                 % self.__instance,
                 stdout=subprocess.PIPE, shell=True) as proc:
 

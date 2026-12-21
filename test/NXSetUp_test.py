@@ -223,7 +223,7 @@ For more help:
         pid = None
         svname, instance = svname.split("/")
         with subprocess.Popen(
-                "ps -ef | grep '%s %s' | grep -v grep" %
+                "ps -efww | grep '%s %s' | grep -v grep" %
                 (svname, instance),
                 stdout=subprocess.PIPE, shell=True) as proc:
 
@@ -283,7 +283,7 @@ For more help:
 
         server, instance = svname.split("/")
         with subprocess.Popen(
-                "ps -ef | grep '%s %s' | grep -v grep" %
+                "ps -efww | grep '%s %s' | grep -v grep" %
                 (server, instance),
                 stdout=subprocess.PIPE, shell=True) as proc:
 

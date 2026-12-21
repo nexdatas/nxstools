@@ -1,3 +1,7 @@
+2026-12-21 Jan Kotanski <jankotan@gmail.com>
+	* find the servers to kill in nxsetup and in the test setups with unlimited ps width (ps -efww): with COLUMNS set, e.g. by readline in pytest, spock or ipython, ps -ef cut the command lines at 80 characters, so that the servers were not found and the pytest runs were killed out of memory by the servers left running (#1040)
+	* run the tests with pytest for all the distributions, with faulthandler, a memory report and the coverage only with pytest-cov (#1040)
+
 2026-12-08 Jan Kotanski <jankotan@gmail.com>
 	* use a longer client timeout and retries of transient errors for NeXus devices set up by nxsetup, e.g. when configDevice and writerDevice of NXSRecSelector are set, retry DevStart of the Starter and wait for the Starter after its initialization (#979)
 	* restart servers in nxsetup which the Starter reports as running although they don't answer, e.g. servers killed and registered again under the same name, and warn when a started server is not running or its device is not exported (#979)

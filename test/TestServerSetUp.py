@@ -159,7 +159,7 @@ class TestServerSetUp(object):
     # stops server
     def stop(self):
         with subprocess.Popen(
-                "ps -ef | grep 'TestServer %s' | grep -v grep" %
+                "ps -efww | grep 'TestServer %s' | grep -v grep" %
                 self.instance,
                 stdout=subprocess.PIPE, shell=True) as proc:
 
@@ -292,7 +292,7 @@ class MultiTestServerSetUp(object):
     # stops server
     def stop(self):
         with subprocess.Popen(
-                "ps -ef | grep 'TestServer %s' | grep -v grep" %
+                "ps -efww | grep 'TestServer %s' | grep -v grep" %
                 self.instance,
                 stdout=subprocess.PIPE, shell=True) as proc:
 
