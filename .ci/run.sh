@@ -12,8 +12,13 @@ monitor() {
     while sleep 60; do
 	echo "MEMORY $(date +%T): $(docker stats --no-stream --format '{{.MemUsage}}' ndts 2> /dev/null)," \
 	     "processes: $(docker exec ndts ps -e --no-headers 2> /dev/null | wc -l)"
-	docker exec ndts ps -eo rss=,etime=,args= --sort=-rss 2> /dev/null | head -5 \
-	    | awk '{printf "MEMORY   %6d MB %10s", $1/1024, $2; $1=$2=""; print substr($0, 1, 110)}'
+	# grouped by the command with its first arguments: count and memory
+	docker exec ndts ps -eo rss=,stat=,args= 2> /dev/null \
+	    | awk '{key=$3" "$4" "$5; if ($2 ~ /^Z/) key="<zombie> "$3;
+		    n[key]++; m[key]+=$1}
+		   END {for (k in n) printf "%d %d %s\n", m[k], n[k], k}' \
+	    | sort -rn | head -5 \
+	    | awk '{printf "MEMORY   %6d MB %4d x", $1/1024, $2; $1=$2=""; print substr($0, 1, 100)}'
     done
 }
 monitor &
