@@ -20,6 +20,9 @@
 """
 
 import argparse
+import os
+import sys
+
 import argcomplete
 
 
@@ -74,6 +77,10 @@ class NXSArgParser(argparse.ArgumentParser):
                        parameter dictionary
         :type kwargs: :obj: `dict` <:obj:`str`, `any`>
         """
+        # the program name of the command, as before python 3.14, whose
+        # default with python -m, e.g. pytest, is 'python -m <module>'
+        if kwargs.get("prog") is None:
+            kwargs["prog"] = os.path.basename(sys.argv[0])
         argparse.ArgumentParser.__init__(self, **kwargs)
         self.subparsers = {}
         #: (:obj:`dict` <:obj:`str`, :class:`Runner`>) \

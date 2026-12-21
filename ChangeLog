@@ -1,4 +1,5 @@
 2026-12-21 Jan Kotanski <jankotan@gmail.com>
+	* the program name of the commands in their usage from the command line also with python 3.14, i.e. not 'python3 -m pytest' in the pytest runs (#1040)
 	* find the servers to kill in nxsetup and in the test setups with unlimited ps width (ps -efww): with COLUMNS set, e.g. by readline in pytest, spock or ipython, ps -ef cut the command lines at 80 characters, so that the servers were not found and the pytest runs were killed out of memory by the servers left running (#1040)
 	* run the tests with pytest for all the distributions, with faulthandler, a memory report and the coverage only with pytest-cov (#1040)
 
