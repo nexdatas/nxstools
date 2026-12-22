@@ -691,7 +691,7 @@ class SetUp(object):
             sname = sserver[0]
             instance = sserver[1]
         with subprocess.Popen(
-                "ps -ef | grep '%s %s' | grep -v grep"
+                "ps -efww | grep '%s %s' | grep -v grep"
                 % (sname, instance),
                 stdout=subprocess.PIPE, shell=True) as proc:
 
@@ -846,7 +846,7 @@ class SetUp(object):
         if len(sserver) < 2:
             return False
         with subprocess.Popen(
-                "ps -ef | grep '%s %s' | grep -v grep"
+                "ps -efww | grep '%s %s' | grep -v grep"
                 % (sserver[0], sserver[1]),
                 stdout=subprocess.PIPE, shell=True) as proc:
             res = str(proc.stdout.read(), "utf-8").split("\n")

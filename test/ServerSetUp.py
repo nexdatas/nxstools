@@ -106,7 +106,7 @@ class ServerSetUp(object):
         delete_server(self.new_device_info_writer.server)
 
         with subprocess.Popen(
-                "ps -ef | grep 'NXSConfigServer %s' | grep -v grep"
+                "ps -efww | grep 'NXSConfigServer %s' | grep -v grep"
                 % self.__instance,
                 stdout=subprocess.PIPE, shell=True) as proc:
 

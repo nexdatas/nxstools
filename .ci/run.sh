@@ -1,21 +1,66 @@
 #!/usr/bin/env bash
 
 echo "run python3-nxstools"
-if [ "$1" = "debian10" ] || [ "$1" = "ubuntu22.04" ] || [ "$1" = "ubuntu24.04" ] || [ "$1" = "ubuntu24.10" ] || [ "$1" = "ubuntu23.10" ] || [ "$1" = "ubuntu20.04" ] || [ "$1" = "ubuntu20.10" ] || [ "$1" = "debian11" ]  || [ "$1" = "debian12" ]  || [ "$1" = "debian12tg10" ] ; then
-	docker exec ndts python3 -m pytest --cov=nxstools --cov-report=term-missing test
-else
-	if [ "$1" = "debian9" ]; then
-	    docker exec ndts /bin/bash -c 'export DISPLAY=":99.0"; python3 test'
-	else
-	    docker exec ndts python3 test
-	fi
+# coverage only with pytest-cov, e.g. not in ubuntu26.10py
+COV=""
+if docker exec ndts python3 -c "import pytest_cov" 2> /dev/null; then
+    COV="--cov=nxstools --cov-report=term-missing"
 fi
-ERR=$?
+# the processes of the container, grouped by the command with its first
+# arguments: memory in MB, count and command, e.g. for left test servers
+processes() {
+    docker exec ndts ps -eo rss=,stat=,args= 2> /dev/null \
+	| awk '$3 != "ps" {key=$3" "$4" "$5; if ($2 ~ /^Z/) key="<zombie> "$3;
+		n[key]++; m[key]+=$1}
+	       END {for (k in n) printf "%d %d %s\n", m[k]/1024, n[k], k}' \
+	| sort -k3
+}
+# with TEST_MONITOR=1 the memory and the largest processes every minute,
+# e.g. for a run killed by the OOM killer: pytest itself or left servers
+monitor() {
+    # the sleep killed with the monitor, as it keeps the output open
+    trap 'kill $SLEEP 2> /dev/null; exit 0' TERM
+    while true; do
+	sleep 60 &
+	SLEEP=$!
+	wait $SLEEP
+	echo "MEMORY $(date +%T): $(docker stats --no-stream --format '{{.MemUsage}}' ndts 2> /dev/null)," \
+	     "processes: $(docker exec ndts ps -e --no-headers 2> /dev/null | wc -l)"
+	processes | sort -rn | head -5 \
+	    | awk '{printf "MEMORY   %6d MB %4d x", $1, $2; $1=$2=""; print substr($0, 1, 100)}'
+    done
+}
+MONITOR=""
+if [ "${TEST_MONITOR:-}" = 1 ]; then
+    monitor &
+    MONITOR=$!
+fi
+BEFORE=$(processes | awk '{$1=""; print}')
+# -X faulthandler: the traceback of a crash, -v: the last test of a killed run
+LOG=$(mktemp)
+docker exec ndts python3 -X faulthandler -m pytest -v -p no:cacheprovider $COV test 2>&1 | tee "$LOG"
+ERR=${PIPESTATUS[0]}
+[ -n "$MONITOR" ] && kill $MONITOR 2> /dev/null
+
+# the processes started by the tests and still running, e.g. test servers
+# which were not stopped
+LEFT=$(processes | awk '{c=$2; $1=""; print}' | while read -r cnt cmd; do
+    before=$(echo "$BEFORE" | awk -v c="$cmd" '{n=$1; $1=""; sub(/^ /, ""); if ($0 == c) print n}')
+    [ "$cnt" -gt "${before:-0}" ] && echo "  $((cnt - ${before:-0})) x $cmd"
+done)
+if [ -n "$LEFT" ]; then
+    echo "WARNING: processes left running after the tests:"
+    echo "$LEFT"
+fi
 
 echo "ERROR: "$ERR
 
-if [ $ERR != 0 ]; then
-    if [ $ERR != 139 ]; then
-	exit $ERR;
+# a crash at the exit only after a pytest summary without failures
+if [ "$ERR" = 139 ]; then
+    if grep -qE "^=+ .*[0-9]+ passed" "$LOG" && ! grep -qE "^=+ .*[0-9]+ (failed|errors?)\b" "$LOG"; then
+	echo "crash at the exit after the passed tests: ignored"
+	ERR=0
     fi
 fi
+rm -f "$LOG"
+exit $ERR
