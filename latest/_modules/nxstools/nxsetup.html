@@ -917,7 +917,7 @@
             <span class="n">sname</span> <span class="o">=</span> <span class="n">sserver</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
             <span class="n">instance</span> <span class="o">=</span> <span class="n">sserver</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
         <span class="k">with</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">(</span>
-                <span class="s2">&quot;ps -ef | grep &#39;</span><span class="si">%s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">&#39; | grep -v grep&quot;</span>
+                <span class="s2">&quot;ps -efww | grep &#39;</span><span class="si">%s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">&#39; | grep -v grep&quot;</span>
                 <span class="o">%</span> <span class="p">(</span><span class="n">sname</span><span class="p">,</span> <span class="n">instance</span><span class="p">),</span>
                 <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span> <span class="n">shell</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">proc</span><span class="p">:</span>
 
@@ -1076,7 +1076,7 @@
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sserver</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
         <span class="k">with</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">(</span>
-                <span class="s2">&quot;ps -ef | grep &#39;</span><span class="si">%s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">&#39; | grep -v grep&quot;</span>
+                <span class="s2">&quot;ps -efww | grep &#39;</span><span class="si">%s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">&#39; | grep -v grep&quot;</span>
                 <span class="o">%</span> <span class="p">(</span><span class="n">sserver</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">sserver</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
                 <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span> <span class="n">shell</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">proc</span><span class="p">:</span>
             <span class="n">res</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">read</span><span class="p">(),</span> <span class="s2">&quot;utf-8&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
