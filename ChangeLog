@@ -1,6 +1,7 @@
 2026-12-31 Jan Kotanski <jankotan@gmail.com>
 	* add the --client-source option of nxscreate onlineds: datasources of devices with a Sardana pool element read the tango attribute directly, e.g. the TangoAttribute of tangoattributectctrl channels, with the pool element as their client source, i.e. <client source="..."/>, for the value of a scan
 	* add the client tag of TANGO datasources to the nxsconfig.rng schema
+	* tagged as v4.75.0
 
 2026-12-21 Jan Kotanski <jankotan@gmail.com>
 	* the program name of the commands in their usage from the command line also with python 3.14, i.e. not 'python3 -m pytest' in the pytest runs (#1040)
