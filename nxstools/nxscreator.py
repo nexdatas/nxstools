@@ -145,7 +145,7 @@ class Device(object):
         'name', 'dtype', 'module', 'tdevice', 'sdevice',
         'hostname', 'sardananame', 'sardanahostname',
         'host', 'port', 'shost', 'sport', 'thost', 'tport',
-        'group', 'attribute']
+        'group', 'attribute', 'clientsource']
 
     def __init__(self):
         #: (:obj:`str`) device name
@@ -180,6 +180,8 @@ class Device(object):
         self.group = None
         #: (:obj:`str`) attribute name
         self.attribute = None
+        #: (:obj:`str`) client source, e.g. of the Sardana pool element
+        self.clientsource = None
 
     def compare(self, dv):
         dct = {}
@@ -243,17 +245,73 @@ class Device(object):
             except Exception:
                 pass
 
-    def findAttribute(self, tangohost, clientlike=False):
+    def _poolElement(self, mhost):
+        """ provides the device of the Sardana pool element of the device
+
+        :param mhost: tango host of the pool
+        :type mhost: :obj:`str`
+        :returns: device proxy and its device name, or (None, None)
+        :rtype: (:class:`tango.DeviceProxy`, :obj:`str`)
+        """
+        for alias in (self.sardananame, self.name):
+            if not alias:
+                continue
+            try:
+                dp = tango.DeviceProxy(str("%s/%s" % (mhost, alias)))
+                return dp, str(dp.name())
+            except Exception:
+                pass
+        return None, None
+
+    def _directSource(self, dp):
+        """ provides the tango attribute which the pool element reads:
+        its TangoAttribute, e.g. of tangoattributectctrl channels, or
+        the attribute of the online.xml device for its module
+
+        :param dp: pool element proxy
+        :type dp: :class:`tango.DeviceProxy`
+        :returns: host, port, device, attribute or None
+        :rtype: (:obj:`str`, :obj:`str`, :obj:`str`, :obj:`str`)
+        """
+        try:
+            attrs = [at.lower() for at in dp.get_attribute_list()]
+        except Exception:
+            attrs = []
+        if "tangoattribute" in attrs:
+            try:
+                value = str(dp.read_attribute("TangoAttribute").value)
+            except Exception:
+                return None
+            src = value.strip()
+            if src.lower().startswith("tango://"):
+                src = src[8:]
+            parts = src.split("/")
+            if len(parts) == 5 and ":" in parts[0]:
+                host, port = parts[0].split(":", 1)
+                return host, port, "/".join(parts[1:4]), parts[4]
+            if len(parts) == 4 and all(parts):
+                return self.thost, self.tport, "/".join(parts[:3]), parts[3]
+            return None
+        direct = moduleAttributes.get(self.module, [None, None])[1]
+        if direct and self.tdevice:
+            return self.thost, self.tport, self.tdevice, direct
+        return None
+
+    def findAttribute(self, tangohost, clientlike=False, clientsource=False):
         """ sets attribute and datasource group of online.xml device
 
         :param tangohost: tango host
         :type tangohost: :obj:`str`
         :param clientlike: tango motors to be client like
         :type clientlike: :obj:`bool`
+        :param clientsource: the direct tango attribute with the Sardana
+                             pool element as its client source
+        :type clientsource: :obj:`bool`
         """
         mhost = self.sardanahostname or tangohost
         self.group = None
         self.attribute = None
+        self.clientsource = None
         spdevice = self.tdevice.split("/")
         if mhost and len(spdevice) > 3:
             self.tdevice = "/".join(spdevice[0:3])
@@ -268,6 +326,12 @@ class Device(object):
                 self.attribute = 'Position'
             if clientlike:
                 self.group = '__CLIENT__'
+            if clientsource and PYTANGO and mhost:
+                # the pool motor as the client source of the scan value
+                _, pdevice = self._poolElement(mhost)
+                if pdevice and pdevice.lower() != (self.tdevice or "").lower():
+                    self.clientsource = "%s/%s/%s" % (
+                        mhost, pdevice, self.attribute.lower())
         elif PYTANGO and self.module in moduleAttributes:
             try:
                 try:
@@ -291,6 +355,20 @@ class Device(object):
                     self.sdevice = mdevice
                 self.attribute = sarattr
                 self.group = '__CLIENT__'
+                direct = self._directSource(dp) \
+                    if clientsource and mdevice else None
+                if direct and direct[2] and \
+                   direct[2].lower() != mdevice.lower():
+                    # the direct tango attribute, the pool element as its
+                    # client source of the scan value
+                    self.clientsource = "%s/%s/%s" % (
+                        mhost, mdevice, sarattr.lower())
+                    host, port, self.tdevice, self.attribute = direct
+                    self.sdevice = None
+                    self.host = host
+                    self.port = port
+                    self.hostname = "%s:%s" % (host, port) \
+                        if port else host
             except Exception:
                 if moduleAttributes[self.module][1]:
                     if self.attribute is None:
@@ -427,7 +505,8 @@ class Creator(object):
     @classmethod
     def _createTangoDataSource(
             cls, name, directory, fileprefix, server, device,
-            elementname, host, port="10000", group=None, elementtype=None):
+            elementname, host, port="10000", group=None, elementtype=None,
+            clientsource=None):
         """ creates TANGO datasource file
 
         :param name: device name
@@ -450,13 +529,16 @@ class Creator(object):
         :type group: :obj:`str`
         :parma elementtype: element type, i.e. attribute, property or command
         :type elementtype: :obj:`str`
+        :param clientsource: client source, e.g. of the Sardana pool element
+        :type clientsource: :obj:`str`
         :returns: xml string
         :rtype: :obj:`str`
         """
         df = XMLFile("%s/%s%s.ds.xml" % (directory, fileprefix, name))
         sr = NDSource(df)
         sr.initTango(name, device, elementtype or "attribute",
-                     elementname, host, port, group=group)
+                     elementname, host, port, group=group,
+                     clientsource=clientsource)
         xml = df.prettyPrint()
         if server:
             storeDataSource(name, xml, server)
@@ -1224,7 +1306,9 @@ class OnlineDSCreator(Creator):
                               "type not defined"
                               % (dv.name, dv.module, dv.dtype))
                     continue
-                dv.findAttribute(tangohost, self.options.clientlike)
+                dv.findAttribute(
+                    tangohost, self.options.clientlike,
+                    getattr(self.options, "clientsource", False))
                 created = False
                 if dv.attribute:
                     dv.setSardanaName(self.options.lower)
@@ -1234,7 +1318,8 @@ class OnlineDSCreator(Creator):
                     xml = self._createTangoDataSource(
                         mdv.name, None, None, None,
                         mdv.tdevice, mdv.attribute, mdv.host,
-                        mdv.port, mdv.group)
+                        mdv.port, mdv.group,
+                        clientsource=mdv.clientsource)
                     self.datasources[mdv.name] = xml
                     created = True
                 module = self._getModuleName(dv)

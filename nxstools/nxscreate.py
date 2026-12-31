@@ -440,6 +440,14 @@ class OnlineDS(Runner):
                             dest="external", default="")
         parser.add_argument("-p", "--xml-package", dest="xmlpackage",
                             help="xml template package")
+        parser.add_argument(
+            "-s", "--client-source", action="store_true",
+            default=False, dest="clientsource",
+            help="datasources of devices with a Sardana pool element: "
+            "the direct tango attribute with the pool element as its "
+            "client source, i.e. the writer takes the value of a scan "
+            "from Sardana and reads the device directly otherwise, "
+            "e.g. at INIT or FINAL")
         parser.add_argument("-c", "--clientlike", action="store_true",
                             default=False, dest="oldclientlike",
                             help="set motor tango datasources to "

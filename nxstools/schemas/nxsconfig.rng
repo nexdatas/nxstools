@@ -507,6 +507,7 @@
           <choice>
             <ref name="record"/>
             <ref name="device"/>
+            <ref name="client"/>
             <ref name="database"/>
             <ref name="query"/>
             <ref name="result"/>
@@ -518,6 +519,7 @@
                 <except>
                   <name>record</name>
                   <name>device</name>
+                  <name>client</name>
                   <name>database</name>
                   <name>query</name>
                   <name>result</name>
@@ -538,6 +540,15 @@
           </choice>
         </zeroOrMore>
       </mixed>
+    </element>
+  </define>
+
+  <!-- the source of the value of a scan of a TANGO datasource, e.g. of
+       the Sardana pool element reading the same attribute -->
+  <define name="client">
+    <element name="client">
+      <attribute name="source"/>
+      <empty/>
     </element>
   </define>
 
