@@ -400,6 +400,13 @@ class OnlineDS(Runner):
         + "           - like above but set motor tango datasources to \n" \
         + "               be no __CLIENT__ like\n" \
         + "\n" \
+        + "       nxscreate onlineds -b -s \n" \
+        + "\n" \
+        + "           - like the first one but datasources of devices \n" \
+        + "               with a Sardana pool element read the tango \n" \
+        + "               attribute directly with the pool element as \n" \
+        + "               their client source of the scan value\n" \
+        + "\n" \
         + "       nxscreate onlineds -d /home/user/xmldir \n" \
         + "\n" \
         + "           - create datasources from online.xml file \n" \

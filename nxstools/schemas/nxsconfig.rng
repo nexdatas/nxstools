@@ -490,57 +490,88 @@
 
   <define name="datasource">
     <element name="datasource">
-      <optional><attribute name="type"/></optional>
-      <optional><attribute name="name"/></optional>
-      <zeroOrMore>
-        <attribute>
-          <anyName>
-            <except>
-              <name>type</name>
-              <name>name</name>
-            </except>
-          </anyName>
-        </attribute>
-      </zeroOrMore>
-      <mixed>
-        <zeroOrMore>
-          <choice>
-            <ref name="record"/>
-            <ref name="device"/>
-            <ref name="client"/>
-            <ref name="database"/>
-            <ref name="query"/>
-            <ref name="result"/>
-            <ref name="datasource"/>
-            <ref name="doc"/>
-            <!-- tags of external datasource types -->
-            <element>
-              <anyName>
-                <except>
-                  <name>record</name>
-                  <name>device</name>
-                  <name>client</name>
-                  <name>database</name>
-                  <name>query</name>
-                  <name>result</name>
-                  <name>datasource</name>
-                  <name>doc</name>
-                  <name>group</name>
-                  <name>field</name>
-                  <name>attribute</name>
-                  <name>link</name>
-                  <name>strategy</name>
-                </except>
-              </anyName>
-              <zeroOrMore>
-                <attribute><anyName/></attribute>
-              </zeroOrMore>
-              <ref name="anything"/>
-            </element>
-          </choice>
-        </zeroOrMore>
-      </mixed>
+      <choice>
+        <!-- TANGO datasources with client sources of the scan values -->
+        <group>
+          <attribute name="type"><value>TANGO</value></attribute>
+          <ref name="datasource.attributes"/>
+          <mixed>
+            <zeroOrMore>
+              <choice>
+                <ref name="datasource.child"/>
+                <ref name="client"/>
+              </choice>
+            </zeroOrMore>
+          </mixed>
+        </group>
+        <!-- the other datasources, without client sources -->
+        <group>
+          <optional>
+            <attribute name="type">
+              <data type="string">
+                <except><value>TANGO</value></except>
+              </data>
+            </attribute>
+          </optional>
+          <ref name="datasource.attributes"/>
+          <mixed>
+            <zeroOrMore>
+              <ref name="datasource.child"/>
+            </zeroOrMore>
+          </mixed>
+        </group>
+      </choice>
     </element>
+  </define>
+
+  <define name="datasource.attributes">
+    <optional><attribute name="name"/></optional>
+    <zeroOrMore>
+      <attribute>
+        <anyName>
+          <except>
+            <name>type</name>
+            <name>name</name>
+          </except>
+        </anyName>
+      </attribute>
+    </zeroOrMore>
+  </define>
+
+  <define name="datasource.child">
+    <choice>
+      <ref name="record"/>
+      <ref name="device"/>
+      <ref name="database"/>
+      <ref name="query"/>
+      <ref name="result"/>
+      <ref name="datasource"/>
+      <ref name="doc"/>
+      <!-- tags of external datasource types -->
+      <element>
+        <anyName>
+          <except>
+            <name>record</name>
+            <name>device</name>
+            <name>client</name>
+            <name>database</name>
+            <name>query</name>
+            <name>result</name>
+            <name>datasource</name>
+            <name>doc</name>
+            <name>group</name>
+            <name>field</name>
+            <name>attribute</name>
+            <name>link</name>
+            <name>strategy</name>
+          </except>
+        </anyName>
+        <zeroOrMore>
+          <attribute><anyName/></attribute>
+        </zeroOrMore>
+        <ref name="anything"/>
+      </element>
+    </choice>
   </define>
 
   <!-- the source of the value of a scan of a TANGO datasource, e.g. of
