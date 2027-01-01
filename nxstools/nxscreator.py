@@ -250,11 +250,46 @@ class Device(object):
             except Exception:
                 pass
 
+    #: (:obj:`dict` <:obj:`str`, :obj:`dict` <:obj:`str`, :obj:`float`>>)
+    #:    modules whose pool channel reads the attribute of moduleAttributes,
+    #:    with the axis attributes and their values needed for it, checked
+    #:    with the ReadOne methods of sardana-controllers.  Not here, e.g.:
+    #:    dgg2 (elapsed time, not SampleTime), tip830 (Value, not Counts),
+    #:    mca_sis3302 (a count for other axes than 1)
+    DIRECTMODULES = {
+        "sis3820": {},
+        "v260": {},
+        "sis3610": {},
+        "vdot32in": {},
+        "mca_8701": {},
+        "vfcadc": {"FlagReadVoltage": 0},
+        "tip850adc": {"Conversion": 1},
+    }
+
     #: (:obj:`list` <:obj:`str`>) Sardana classes of pool motors
     POOLMOTORS = ["Motor"]
     #: (:obj:`list` <:obj:`str`>) Sardana classes of pool channels
     POOLCHANNELS = ["CTExpChannel", "ZeroDExpChannel", "OneDExpChannel",
                     "TwoDExpChannel", "IORegister"]
+
+    @classmethod
+    def _clientSourceName(cls, mhost, device, attribute):
+        """ provides the client source of a pool element as the full name
+        of Sardana records: host:port/device/attribute in lower case, the
+        port 10000 by default
+
+        :param mhost: tango host of the pool
+        :type mhost: :obj:`str`
+        :param device: pool element device
+        :type device: :obj:`str`
+        :param attribute: pool element attribute
+        :type attribute: :obj:`str`
+        :returns: client source
+        :rtype: :obj:`str`
+        """
+        host, _, port = (mhost or "").partition(":")
+        return ("%s:%s/%s/%s" % (
+            host, port or "10000", device, attribute)).lower()
 
     def _poolElement(self, mhost, classes):
         """ provides the Sardana pool element of the device, i.e. with its
@@ -267,19 +302,56 @@ class Device(object):
         :returns: device proxy and its device name, or (None, None)
         :rtype: (:class:`tango.DeviceProxy`, :obj:`str`)
         """
-        alias = self.sardananame or self.name
-        if not alias:
+        # the sardana name, the name only if the sardana name is unknown
+        for alias in [al for al in (self.sardananame, self.name) if al]:
+            try:
+                dp = tango.DeviceProxy(str("%s/%s" % (mhost, alias)))
+                mdevice = str(dp.name())
+            except Exception:
+                continue
+            try:
+                if str(dp.info().dev_class) in classes:
+                    return dp, mdevice
+            except Exception:
+                pass
+            # e.g. a pseudo motor: not another element with the name
             return None, None
-        try:
-            dp = tango.DeviceProxy(str("%s/%s" % (mhost, alias)))
-            if str(dp.info().dev_class) not in classes:
-                # e.g. a pseudo motor or another device with the alias
-                return None, None
-            return dp, str(dp.name())
-        except Exception:
-            return None, None
+        return None, None
 
-    def _directSource(self, dp, mhost):
+    @classmethod
+    def _sameDevice(cls, host1, port1, device1, host2, port2, device2):
+        """ checks if two devices are the same, also their tango hosts
+
+        :returns: if the same device
+        :rtype: :obj:`bool`
+        """
+        if (device1 or "").lower() != (device2 or "").lower():
+            return False
+        if not host1 or not host2:
+            return True
+        return str(port1 or "10000") == str(port2 or "10000") and \
+            host1.lower().split(".")[0] == host2.lower().split(".")[0]
+
+    @classmethod
+    def _userEqualsDial(cls, dp):
+        """ checks if the user position of a pool motor is its dial
+        position, i.e. the position of the tango motor: without an offset
+        and with the sign 1
+
+        :param dp: pool motor proxy
+        :type dp: :class:`tango.DeviceProxy`
+        :returns: if the user position is the dial position
+        :rtype: :obj:`bool`
+        """
+        try:
+            offset = float(dp.read_attribute("Offset").value)
+            sign = float(dp.read_attribute("Sign").value)
+        except Exception:
+            # unknown: not the same position
+            return False
+        return offset == 0 and sign == 1
+
+    def _directSource(self, dp, mhost, devattr=None):
         """ provides the tango attribute which the pool element reads:
         its TangoAttribute, e.g. of tangoattributectctrl channels, or
         the attribute of the online.xml device for its module
@@ -289,6 +361,8 @@ class Device(object):
         :param mhost: tango host of the pool, e.g. for a TangoAttribute
                       without a host
         :type mhost: :obj:`str`
+        :param devattr: attribute of the online.xml device path
+        :type devattr: :obj:`str`
         :returns: host, port, device, attribute or None
         :rtype: (:obj:`str`, :obj:`str`, :obj:`str`, :obj:`str`)
         """
@@ -304,6 +378,18 @@ class Device(object):
             except Exception as e:
                 self.clientmessage = "TangoAttribute cannot be read: %s" % e
                 return None
+            if "formula" in attrs:
+                # the value of the pool channel is the formula of the
+                # attribute value: the same quantity only for VALUE
+                try:
+                    formula = str(dp.read_attribute("Formula").value)
+                except Exception as e:
+                    self.clientmessage = "Formula cannot be read: %s" % e
+                    return None
+                if formula.strip().lower() not in ("value", ""):
+                    self.clientmessage = \
+                        "the Formula '%s' is not VALUE" % formula
+                    return None
             src = value.strip()
             if src.lower().startswith("tango://"):
                 src = src[8:]
@@ -335,10 +421,48 @@ class Device(object):
             self.clientmessage = \
                 "TangoAttribute '%s' is not supported" % value
             return None
+        # the attribute of the module, which the pool channel reads
         direct = moduleAttributes.get(self.module, [None, None])[1]
+        if devattr and direct and devattr.lower() != direct.lower():
+            # another attribute than the one of the pool channel
+            self.clientmessage = \
+                "the attribute %s is not the %s of the pool channel" % (
+                    devattr, direct)
+            return None
         if direct and self.tdevice:
-            return self.thost, self.tport, self.tdevice, direct
+            if not self._readsDirect(dp, direct):
+                return None
+            return self.thost, self.tport or "10000", self.tdevice, direct
         return None
+
+    def _readsDirect(self, dp, direct):
+        """ checks if the value of a pool channel is the attribute of its
+        module, see :attr:`DIRECTMODULES`
+
+        :param dp: pool element proxy
+        :type dp: :class:`tango.DeviceProxy`
+        :param direct: attribute of the module
+        :type direct: :obj:`str`
+        :returns: if the same value
+        :rtype: :obj:`bool`
+        """
+        if self.module not in self.DIRECTMODULES:
+            self.clientmessage = \
+                "the value of %s pool channels can differ from %s" % (
+                    self.module, direct)
+            return False
+        for name, expected in self.DIRECTMODULES[self.module].items():
+            try:
+                value = float(dp.read_attribute(name).value)
+            except Exception as e:
+                self.clientmessage = "%s cannot be read: %s" % (name, e)
+                return False
+            if value != expected:
+                self.clientmessage = \
+                    "the %s of the pool channel is %s, not %s" % (
+                        name, value, expected)
+                return False
+        return True
 
     def findAttribute(self, tangohost, clientlike=False, clientsource=False):
         """ sets attribute and datasource group of online.xml device
@@ -352,6 +476,9 @@ class Device(object):
         :type clientsource: :obj:`bool`
         """
         mhost = self.sardanahostname or tangohost
+        if clientsource and mhost and ":" not in mhost:
+            # tango needs the port to find the pool elements
+            mhost = "%s:10000" % mhost
         self.group = None
         self.attribute = None
         self.clientsource = None
@@ -373,13 +500,33 @@ class Device(object):
                 self.group = '__CLIENT__'
             if clientsource and PYTANGO and mhost:
                 # the pool motor of the device as the client source of the
-                # scan value, the tango device read directly
-                _, pdevice = self._poolElement(mhost, self.POOLMOTORS)
-                if pdevice and pdevice.lower() != (self.tdevice or "").lower():
-                    self.clientsource = "%s/%s/%s" % (
-                        mhost, pdevice, self.attribute.lower())
-                elif not pdevice:
+                # scan value, i.e. its Position, the tango device read
+                # directly without the __CLIENT__ group
+                pdp, pdevice = self._poolElement(mhost, self.POOLMOTORS)
+                phost, _, pport = mhost.partition(":")
+                if not pdevice:
                     self.clientmessage = "no pool motor"
+                elif self._sameDevice(
+                        self.thost or phost, self.tport, self.tdevice,
+                        phost, pport, pdevice):
+                    self.clientmessage = "the device is the pool motor"
+                elif self.attribute.lower() != "position":
+                    # another quantity than the position of the pool motor
+                    self.clientmessage = \
+                        "the attribute %s is not the Position" % \
+                        self.attribute
+                elif not self._userEqualsDial(pdp):
+                    self.clientmessage = \
+                        "the pool motor has an offset or a sign"
+                else:
+                    self.clientsource = self._clientSourceName(
+                        mhost, pdevice, "position")
+                    self.group = None
+                    # the writer uses the host only with its port
+                    self.port = self.port or "10000"
+            elif clientsource:
+                self.clientmessage = "no tango host of the pool" \
+                    if PYTANGO else "PyTango is not available"
         elif PYTANGO and self.module in moduleAttributes:
             try:
                 try:
@@ -401,17 +548,25 @@ class Device(object):
                     self.sport = self.port
                 if mdevice:
                     self.sdevice = mdevice
+                # the attribute of the online.xml device path
+                devattr = self.attribute
                 self.attribute = sarattr
                 self.group = '__CLIENT__'
                 if clientsource and mdevice:
-                    self._setDirect(dp, mhost, mdevice, sarattr)
+                    self._setDirect(dp, mhost, mdevice, sarattr, devattr)
             except Exception:
+                if clientsource:
+                    self.clientmessage = "no pool channel"
                 if moduleAttributes[self.module][1]:
                     if self.attribute is None:
                         self.attribute = moduleAttributes[self.module][1]
                     self.group = '__CLIENT__'
+        elif clientsource:
+            self.clientmessage = \
+                "the module %s is not supported" % self.module \
+                if PYTANGO else "PyTango is not available"
 
-    def _setDirect(self, dp, mhost, mdevice, sarattr):
+    def _setDirect(self, dp, mhost, mdevice, sarattr, devattr=None):
         """ sets the direct tango attribute of a pool channel with the
         pool element as its client source
 
@@ -423,6 +578,8 @@ class Device(object):
         :type mdevice: :obj:`str`
         :param sarattr: attribute of the pool element
         :type sarattr: :obj:`str`
+        :param devattr: attribute of the online.xml device path
+        :type devattr: :obj:`str`
         """
         try:
             dclass = str(dp.info().dev_class)
@@ -432,12 +589,17 @@ class Device(object):
             self.clientmessage = "%s is not a pool channel (%s)" % (
                 mdevice, dclass)
             return
-        direct = self._directSource(dp, mhost)
-        if direct and direct[2] and direct[2].lower() != mdevice.lower():
+        direct = self._directSource(dp, mhost, devattr)
+        phost, _, pport = (mhost or "").partition(":")
+        if direct and direct[2] and not self._sameDevice(
+                direct[0], direct[1], direct[2], phost, pport, mdevice):
             self.direct = direct
-            self.clientsource = "%s/%s/%s" % (
-                mhost, mdevice, sarattr.lower())
-        elif not direct and not self.clientmessage:
+            self.clientsource = self._clientSourceName(
+                mhost, mdevice, sarattr)
+        elif direct:
+            self.clientmessage = \
+                "the direct tango attribute is the pool element"
+        elif not self.clientmessage:
             self.clientmessage = "no direct tango attribute"
 
     def setSardanaName(self, tolower):
@@ -1332,6 +1494,8 @@ class OnlineDSCreator(Creator):
         """ creates datasource xmls of all online.xml simple devices
         """
         self.datasources = {}
+        # motors with a client source
+        clientmotors = []
         tangohost = getServerTangoHost(
             self.options.external or self.options.server)
         hw = etree.parse(self.args[0],
@@ -1393,6 +1557,8 @@ class OnlineDSCreator(Creator):
                     if dv.clientmessage and self._printouts:
                         print("WARNING %s: no client source: %s"
                               % (dv.name, dv.clientmessage))
+                    if dv.clientsource and not dv.direct:
+                        clientmotors.append(dv.name)
                     self._printAction(mdv, dscps)
                     xml = self._createTangoDataSource(
                         mdv.name, None, None, None,
@@ -1452,6 +1618,10 @@ class OnlineDSCreator(Creator):
                             "SKIPPING %s:    module '%s' of '%s' "
                             "type not defined"
                             % (dv.name, dv.module, dv.dtype))
+        if clientmotors and self._printouts:
+            print("NOTE: run onlineds --client-source again after setting "
+                  "an offset or a sign of the pool motors: %s"
+                  % " ".join(clientmotors))
 
 
 class CPCreator(Creator):

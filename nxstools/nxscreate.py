@@ -400,7 +400,7 @@ class OnlineDS(Runner):
         + "           - like above but set motor tango datasources to \n" \
         + "               be no __CLIENT__ like\n" \
         + "\n" \
-        + "       nxscreate onlineds -b -s \n" \
+        + "       nxscreate onlineds -b --client-source \n" \
         + "\n" \
         + "           - like the first one but datasources of devices \n" \
         + "               with a Sardana pool element read the tango \n" \
@@ -448,14 +448,17 @@ class OnlineDS(Runner):
         parser.add_argument("-p", "--xml-package", dest="xmlpackage",
                             help="xml template package")
         parser.add_argument(
-            "-s", "--client-source", action="store_true",
+            "--client-source", action="store_true",
             default=False, dest="clientsource",
-            help="datasources of devices with a Sardana pool element: "
-            "the direct tango attribute with the pool element as its "
-            "client source, i.e. the writer takes the value of a scan "
+            help="datasources of devices with a Sardana pool element, "
+            "i.e. a pool motor or channel: the direct tango attribute "
+            "without the __CLIENT__ group and with the pool element as "
+            "its client source, i.e. the writer takes the value of a scan "
             "from Sardana and reads the device directly otherwise, "
             "e.g. at INIT or FINAL")
-        parser.add_argument("-c", "--clientlike", action="store_true",
+        # --client, before a prefix of --clientlike only
+        parser.add_argument("-c", "--clientlike", "--client",
+                            action="store_true",
                             default=False, dest="oldclientlike",
                             help="set motor tango datasources to "
                             "be __CLIENT__ like (deprecated)")

@@ -207,7 +207,46 @@ Options:
                         external configuration server
   -p XMLPACKAGE, --xml-package=XMLPACKAGE
                         xml template package
+  --client-source       datasources of devices with a Sardana pool element,
+                        i.e. a pool motor or channel: the direct tango
+                        attribute without the __CLIENT__ group and with the
+                        pool element as its client source, i.e. the writer
+                        takes the value of a scan from Sardana and reads the
+                        device directly otherwise, e.g. at INIT or FINAL
   --verbose             printout verbose mode
+
+With --client-source a datasource reads its tango attribute directly and
+gets the Sardana pool element, i.e. the pool motor or the pool channel with
+the sardana name (or the name) of online.xml, as its client source, e.g.
+
+.. code:: xml
+
+	  <datasource type="TANGO" name="temp_ap">
+	    <device name="p08/pilcscanslave/exp.06" member="attribute"
+	            hostname="haspp08mono" port="10000"/>
+	    <record name="adc3"/>
+	    <client source="haspp08mono:10000/expchan/tangoattributectctrl/35/value"/>
+	  </datasource>
+
+The direct attribute of a pool channel is its TangoAttribute, e.g. of
+tangoattributectctrl channels, or the attribute of its module; the client
+source of a pool motor is its Position. Only the same quantities get a
+client source:
+
+- pool motors without an offset and a sign,
+- pool channels with a TangoAttribute and the Formula VALUE,
+- pool channels of the modules sis3820, v260, sis3610, vdot32in and mca_8701,
+  of vfcadc with FlagReadVoltage 0 and of tip850adc with Conversion 1,
+
+and no online.xml device path with another attribute. All other devices,
+e.g. dgg2 timers, devices without a pool element or pseudo motors, are
+created as before, with a warning.
+
+The offset and the sign of the pool motors, the Formula, FlagReadVoltage and
+Conversion are checked only when the datasources are created. Run
+`nxscreate onlineds --client-source` again after changing them, e.g. with
+set_user_pos, otherwise the values of a scan and the values read directly,
+e.g. at INIT or FINAL, differ.
 
 Example
 """""""
@@ -216,6 +255,7 @@ Example
 
 	   nxscreate onlineds -b
 	   nxscreate onlineds -b -t
+	   nxscreate onlineds -b --client-source
 	   nxscreate onlineds -d /home/user/xmldir
 	   nxscreate onlineds
 

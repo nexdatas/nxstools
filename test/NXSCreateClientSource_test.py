@@ -21,6 +21,8 @@ the Sardana pool element as its client source, with mocked tango devices
 """
 
 import argparse
+import contextlib
+import io
 import os
 import tempfile
 import unittest
@@ -28,6 +30,8 @@ import xml.etree.ElementTree as et
 from unittest.mock import MagicMock, patch
 
 from nxstools import nxscreator
+from nxstools.nxsargparser import NXSArgParser
+from nxstools.nxscreate import OnlineDS
 from nxstools.nxscreator import Device, Creator, OnlineDSCreator
 
 #: (:obj:`str`) tango host of the pool
@@ -39,7 +43,7 @@ POOL = {
     HOST + "/sl1h": ("motor/omsvme58_exp/4", "Motor", ["Position"], None),
     HOST + "/psl": ("pm/slit/1", "PseudoMotor", ["Position"], None),
     HOST + "/temp_ap": ("expchan/tangoattributectctrl/35", "CTExpChannel",
-                        ["Value", "TangoAttribute"],
+                        ["Value", "TangoAttribute", "Formula"],
                         "p08/pilcscanslave/exp.06/adc3"),
     HOST + "/exp_c04": ("expchan/sis3820_exp/4", "CTExpChannel", ["Value"],
                         None),
@@ -63,9 +67,24 @@ def proxies(devices):
         dp.name.return_value = dname
         dp.info.return_value.dev_class = dclass
         dp.get_attribute_list.return_value = attrs
-        dp.read_attribute.return_value.value = tattr
+        values = dict(ATTRIBUTES)
+        values["TangoAttribute"] = tattr
+        values.update(EXTRA.get(name, {}))
+
+        def read(attr):
+            res = MagicMock()
+            res.value = values[attr]
+            return res
+        dp.read_attribute.side_effect = read
         return dp
     return proxy
+
+
+#: (:obj:`dict`) default attribute values of the pool elements
+ATTRIBUTES = {"Offset": 0.0, "Sign": 1, "Formula": "VALUE"}
+
+#: (:obj:`dict`) further attribute values: host/alias -> {attr: value}
+EXTRA = {}
 
 
 def withTangoAttribute(value):
@@ -107,7 +126,8 @@ class NXSCreateClientSourceTest(unittest.TestCase):
         dv.findAttribute(HOST, True, True)
         self.assertEqual(dv.attribute, "Position")
         self.assertEqual(dv.tdevice, "p08/motor/exp.04")
-        self.assertEqual(dv.group, "__CLIENT__")
+        # read directly, also with clientlike
+        self.assertIsNone(dv.group)
         self.assertIsNone(dv.direct)
         self.assertEqual(
             dv.clientsource, HOST + "/motor/omsvme58_exp/4/position")
@@ -116,6 +136,246 @@ class NXSCreateClientSourceTest(unittest.TestCase):
                          "stepping_motor")
         dv.findAttribute(HOST, True)
         self.assertIsNone(dv.clientsource)
+        self.assertEqual(dv.group, "__CLIENT__")
+
+    def test_motor_other_attribute(self):
+        # another attribute than the Position of the pool motor: no client
+        # source, as before
+        dv = self.device("sl1h", "oms58", "p08/motor/exp.04/EncoderPosition",
+                         "sl1h", "stepping_motor")
+        dv.findAttribute(HOST, True, True)
+        self.assertEqual(dv.attribute, "EncoderPosition")
+        self.assertIsNone(dv.clientsource)
+        self.assertEqual(dv.group, "__CLIENT__")
+        self.assertEqual(dv.clientmessage,
+                         "the attribute EncoderPosition is not the Position")
+
+    def test_motor_offset_or_sign(self):
+        # a user position of the pool motor different from the dial one
+        for extra in ({"Offset": 2.5}, {"Sign": -1}):
+            with self.subTest(extra=extra):
+                self.addCleanup(EXTRA.clear)
+                EXTRA[HOST + "/sl1h"] = extra
+                dv = self.device("sl1h", "oms58", "p08/motor/exp.04",
+                                 "sl1h", "stepping_motor")
+                dv.findAttribute(HOST, True, True)
+                self.assertIsNone(dv.clientsource)
+                self.assertEqual(dv.group, "__CLIENT__")
+                self.assertEqual(dv.clientmessage,
+                                 "the pool motor has an offset or a sign")
+
+    def test_motor_name_after_sardana_name(self):
+        # a stale sardana name: the name as the pool alias
+        dv = self.device("sl1h", "oms58", "p08/motor/exp.04", "sl1h_old",
+                         "stepping_motor")
+        dv.findAttribute(HOST, True, True)
+        self.assertEqual(
+            dv.clientsource, HOST + "/motor/omsvme58_exp/4/position")
+
+    def test_motor_is_pool_motor(self):
+        dv = self.device("sl1h", "oms58", "motor/omsvme58_exp/4", "sl1h",
+                         "stepping_motor", hostname=HOST)
+        dv.findAttribute(HOST, True, True)
+        self.assertIsNone(dv.clientsource)
+        self.assertEqual(dv.group, "__CLIENT__")
+        self.assertEqual(dv.clientmessage, "the device is the pool motor")
+
+    def test_counter_attribute_of_device_path(self):
+        # another attribute than the one of the pool channel: no client
+        # source
+        dv = self.device("exp_c04", "sis3820", "p08/counter/exp.04/Counts2",
+                         "exp_c04")
+        dv.findAttribute(HOST, False, True)
+        self.assertIsNone(dv.direct)
+        self.assertIsNone(dv.clientsource)
+        self.assertEqual(dv.clientmessage,
+                         "the attribute Counts2 is not the Counts of the "
+                         "pool channel")
+        # the attribute of the pool channel in the device path
+        dv = self.device("exp_c04", "sis3820", "p08/counter/exp.04/Counts",
+                         "exp_c04")
+        dv.findAttribute(HOST, False, True)
+        self.assertEqual(dv.direct, ("haspp08", "10000",
+                                     "p08/counter/exp.04", "Counts"))
+
+    def test_counter_without_port(self):
+        # the online.xml host without a port: the port 10000
+        dv = self.device("exp_c04", "sis3820", "p08/counter/exp.04",
+                         "exp_c04", hostname="haspp08")
+        dv.findAttribute(HOST, False, True)
+        self.assertEqual(dv.direct, ("haspp08", "10000",
+                                     "p08/counter/exp.04", "Counts"))
+
+    def test_no_pool_channel_message(self):
+        self.dproxy.side_effect = proxies({})
+        dv = self.device("exp_c04", "sis3820", "p08/counter/exp.04",
+                         "exp_c04")
+        dv.findAttribute(HOST, False, True)
+        self.assertIsNone(dv.clientsource)
+        self.assertEqual(dv.clientmessage, "no pool channel")
+        # without the option no message
+        dv = self.device("exp_c04", "sis3820", "p08/counter/exp.04",
+                         "exp_c04")
+        dv.findAttribute(HOST, False)
+        self.assertIsNone(dv.clientmessage)
+
+    def test_formula(self):
+        # a formula of the pool channel other than VALUE: no client source
+        self.addCleanup(EXTRA.clear)
+        EXTRA[HOST + "/temp_ap"] = {"Formula": "VALUE/10"}
+        dv = self.temp_ap()
+        dv.findAttribute(HOST, False, True)
+        self.assertIsNone(dv.clientsource)
+        self.assertIsNone(dv.direct)
+        self.assertEqual(dv.clientmessage,
+                         "the Formula 'VALUE/10' is not VALUE")
+        EXTRA[HOST + "/temp_ap"] = {"Formula": " value "}
+        dv = self.temp_ap()
+        dv.findAttribute(HOST, False, True)
+        self.assertIsNotNone(dv.clientsource)
+
+    def test_tangoattribute_of_other_host(self):
+        # a device of the pool element name on another tango host
+        self.dproxy.side_effect = proxies(withTangoAttribute(
+            "otherhost:10000/expchan/tangoattributectctrl/35/value"))
+        dv = self.temp_ap()
+        dv.findAttribute(HOST, False, True)
+        self.assertEqual(dv.direct, ("otherhost", "10000",
+                                     "expchan/tangoattributectctrl/35",
+                                     "value"))
+        self.assertEqual(
+            dv.clientsource,
+            HOST + "/expchan/tangoattributectctrl/35/value")
+
+    def test_client_source_name(self):
+        # a pool host without a port: tango finds the pool element, i.e.
+        # the keys of POOL, only with the port
+        dv = self.device("exp_c04", "sis3820", "p08/counter/exp.04",
+                         "exp_c04")
+        dv.sardanahostname = "haspp08mono"
+        dv.findAttribute("otherhost:10000", False, True)
+        self.assertEqual(
+            dv.clientsource, "haspp08mono:10000/expchan/sis3820_exp/4/value")
+        self.assertEqual(
+            Device._clientSourceName("HASPP08mono", "Motor/Omsvme58_exp/4",
+                                     "Position"),
+            "haspp08mono:10000/motor/omsvme58_exp/4/position")
+
+    def channel(self, module, direct, extra=None):
+        """ the device of a pool channel of a module """
+        self.addCleanup(EXTRA.clear)
+        EXTRA[HOST + "/exp_c04"] = extra or {}
+        dv = self.device("exp_c04", module, "p08/dev/exp.04", "exp_c04")
+        dv.findAttribute(HOST, False, True)
+        if direct is None:
+            self.assertIsNone(dv.direct)
+            self.assertIsNone(dv.clientsource)
+            # as without the option
+            self.assertEqual(dv.group, "__CLIENT__")
+            self.assertEqual(dv.attribute, "Value")
+            self.assertTrue(dv.clientmessage)
+        else:
+            self.assertEqual(
+                dv.direct, ("haspp08", "10000", "p08/dev/exp.04", direct))
+            self.assertIsNotNone(dv.clientsource)
+            self.assertIsNone(dv.clientmessage)
+        return dv
+
+    def test_modules(self):
+        # only modules whose pool channels read the same attribute
+        for module, direct, extra in (
+                ("sis3820", "Counts", None),
+                ("v260", "Counts", None),
+                ("sis3610", "Value", None),
+                ("mca_8701", "Data", None),
+                ("vfcadc", "Counts", {"FlagReadVoltage": 0}),
+                ("vfcadc", None, {"FlagReadVoltage": 1}),
+                # the axis attribute cannot be read
+                ("vfcadc", None, None),
+                ("tip850adc", "Value", {"Conversion": 1.0}),
+                ("tip850adc", None, {"Conversion": 10.0}),
+                ("dgg2", None, None),
+                ("tip830", None, None),
+                ("mca_sis3302", None, None),
+                ("counter_tango", None, None)):
+            with self.subTest(module=module, extra=extra):
+                self.channel(module, direct, extra)
+
+    def test_module_table(self):
+        # each module of the table has a direct attribute
+        for module in Device.DIRECTMODULES:
+            self.assertTrue(nxscreator.moduleAttributes[module][1])
+
+    def test_unsupported_module(self):
+        dv = self.device("roi", "amptekroi", "p08/mca/exp.01/1")
+        dv.findAttribute(HOST, False, True)
+        self.assertEqual(dv.attribute, "CountsRoI1")
+        self.assertEqual(dv.clientmessage,
+                         "the module amptekroi is not supported")
+        dv = self.device("roi", "amptekroi", "p08/mca/exp.01/1")
+        dv.findAttribute(HOST, False)
+        self.assertIsNone(dv.clientmessage)
+
+    def test_motor_without_port(self):
+        # the writer uses the host only with its port
+        dv = self.device("sl1h", "oms58", "p08/motor/exp.04", "sl1h",
+                         "stepping_motor", hostname="haspp08")
+        dv.findAttribute(HOST, True, True)
+        self.assertIsNotNone(dv.clientsource)
+        self.assertEqual((dv.host, dv.port), ("haspp08", "10000"))
+
+    def test_sardana_name_of_pseudo_motor(self):
+        # not the motor with the device name
+        dv = self.device("sl1h", "oms58", "p08/motor/exp.04", "psl",
+                         "stepping_motor")
+        dv.findAttribute(HOST, True, True)
+        self.assertIsNone(dv.clientsource)
+        self.assertEqual(dv.clientmessage, "no pool motor")
+
+    def test_options(self):
+        # --client as a prefix of --clientlike before --client-source
+        for args, like, source in (
+                ([], False, False),
+                (["--client"], True, False),
+                (["--clientlike"], True, False),
+                (["-c"], True, False),
+                (["--client-source"], False, True)):
+            with self.subTest(args=args):
+                parser = NXSArgParser()
+                runner = OnlineDS(parser)
+                runner.create()
+                options = parser.parse_args(args)
+                self.assertEqual(options.oldclientlike, like)
+                self.assertEqual(options.clientsource, source)
+
+    def test_note_of_motors(self):
+        xml = ('<?xml version="1.0"?><hw><device><name>sl1h</name>'
+               '<type>stepping_motor</type><module>oms58</module>'
+               '<device>p08/motor/exp.04</device><control>tango</control>'
+               '<hostname>haspp08</hostname></device></hw>')
+        for clientsource in (True, False):
+            with self.subTest(clientsource=clientsource):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    datasources, _ = self.onlineds(
+                        clientsource, xml, printouts=True)
+                self.assertEqual("NOTE: run onlineds" in out.getvalue(),
+                                 clientsource)
+                device = et.fromstring(datasources["sl1h"]).find(
+                    "datasource/device")
+                self.assertEqual(device.get("port"),
+                                 "10000" if clientsource else None)
+
+    def test_tangoattribute_of_pool_element(self):
+        # a TangoAttribute of the pool element itself: reported
+        self.dproxy.side_effect = proxies(withTangoAttribute(
+            "expchan/tangoattributectctrl/35/value"))
+        dv = self.temp_ap()
+        dv.findAttribute(HOST, False, True)
+        self.assertIsNone(dv.clientsource)
+        self.assertIsNone(dv.direct)
+        self.assertEqual(dv.clientmessage,
+                         "the direct tango attribute is the pool element")
 
     def test_pseudo_motor_alias(self):
         # a pseudo motor with the alias is not the pool motor of the device
@@ -194,8 +454,9 @@ class NXSCreateClientSourceTest(unittest.TestCase):
         dv.findAttribute(HOST, False, True)
         self.assertIsNone(dv.clientsource)
 
-    def onlineds(self, clientsource):
-        xml = ('<?xml version="1.0"?><hw><device>'
+    def onlineds(self, clientsource, xml=None, printouts=False):
+        xml = xml or (
+               '<?xml version="1.0"?><hw><device>'
                '<name>ap_Temperature</name>'
                '<sardananame>temp_ap</sardananame>'
                '<type>counter</type><module>tangoattributectctrl</module>'
@@ -215,7 +476,7 @@ class NXSCreateClientSourceTest(unittest.TestCase):
                           return_value=HOST), \
                 patch.object(nxscreator, "findClassName",
                              return_value="eurotherm2604") as fcn:
-            creator = OnlineDSCreator(options, [fl.name], printouts=False)
+            creator = OnlineDSCreator(options, [fl.name], printouts=printouts)
             creator.createXMLs()
         return creator.datasources, fcn
 
