@@ -2,7 +2,8 @@
 	* add the --client-source option of nxscreate onlineds: datasources of devices with a Sardana pool element read the tango attribute directly, e.g. the TangoAttribute of tangoattributectctrl channels, with the pool element as their client source, i.e. <client source="..."/>, for the value of a scan
 	* add the client tag of TANGO datasources to the nxsconfig.rng schema
 	* onlineds --client-source: the direct tango attribute without the __CLIENT__ group, a TangoAttribute without a host on the tango host of the pool, also alias/attribute and host/... without a port, warnings for unsupported ones, only pool motors and channels as client sources, the other datasources of the device as without the option
-	* the client tag in the nxsconfig.rng schema only in TANGO datasources
+	* the client tag in the nxsconfig.rng schema in all datasources with any attributes and content, as the tags of external datasource types before, i.e. the schema accepts all configurations accepted before
+	* onlineds --client-source: pool motors read directly without the __CLIENT__ group, with the Position of the pool motor as the client source; the attribute of the online.xml device path read directly for channels without TangoAttribute; client sources as host:port/device/attribute in lower case, the port 10000 by default; warnings of devices which are their pool elements; the option in the documentation and the man pages
 	* tagged as v4.75.0
 
 2026-12-21 Jan Kotanski <jankotan@gmail.com>
