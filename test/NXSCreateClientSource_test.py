@@ -59,8 +59,30 @@ def proxies(devices):
                     tango attribute)
     :type devices: :obj:`dict`
     """
+    def hardware(name):
+        """ a tango device of online.xml """
+        if name in HARDWARE and HARDWARE[name] is None:
+            raise Exception("%s is not exported" % name)
+        attrs = {"Position": "SCALAR", "Counts": "SCALAR",
+                 "Value": "SCALAR", "adc3": "SCALAR", "Data": "SPECTRUM",
+                 "temperature": "SCALAR", "c": "SCALAR"}
+        attrs.update(HARDWARE.get(name, {}))
+        attrs = {at: fm for at, fm in attrs.items() if fm}
+        dp = MagicMock()
+        dp.get_attribute_list.return_value = list(attrs)
+
+        def config(attr):
+            res = MagicMock()
+            res.data_format = "tango._tango.AttrDataFormat.%s" % attrs[
+                {at.lower(): at for at in attrs}[attr.lower()]]
+            return res
+        dp.get_attribute_config.side_effect = config
+        return dp
+
     def proxy(name):
         if name not in devices:
+            if name.count("/") == 3:
+                return hardware(name)
             raise Exception("no device %s" % name)
         dname, dclass, attrs, tattr = devices[name]
         dp = MagicMock()
@@ -70,6 +92,8 @@ def proxies(devices):
         values = dict(ATTRIBUTES)
         values["TangoAttribute"] = tattr
         values.update(EXTRA.get(name, {}))
+        dp.get_attribute_list.return_value = list(attrs) + [
+            at for at in EXTRA.get(name, {}) if at not in attrs]
 
         def read(attr):
             res = MagicMock()
@@ -87,6 +111,11 @@ ATTRIBUTES = {"Offset": 0.0, "Sign": 1, "Formula": "VALUE"}
 EXTRA = {}
 
 
+#: (:obj:`dict`) tango devices: host:port/device -> {attribute: format},
+#:    None without the attribute or the device
+HARDWARE = {}
+
+
 def withTangoAttribute(value):
     """ the pool with another TangoAttribute of temp_ap """
     pool = dict(POOL)
@@ -102,6 +131,8 @@ class NXSCreateClientSourceTest(unittest.TestCase):
             nxscreator.tango, "DeviceProxy", create=True,
             side_effect=proxies(POOL)).start()
         self.addCleanup(patch.stopall)
+        self.addCleanup(EXTRA.clear)
+        self.addCleanup(HARDWARE.clear)
         patch.object(nxscreator, "PYTANGO", True).start()
 
     def device(self, name, module, tdevice, sardananame=None, dtype=None,
@@ -212,7 +243,7 @@ class NXSCreateClientSourceTest(unittest.TestCase):
                          "exp_c04")
         dv.findAttribute(HOST, False, True)
         self.assertIsNone(dv.clientsource)
-        self.assertEqual(dv.clientmessage, "no pool channel")
+        self.assertIn("no pool channel: no device", dv.clientmessage)
         # without the option no message
         dv = self.device("exp_c04", "sis3820", "p08/counter/exp.04",
                          "exp_c04")
@@ -299,7 +330,107 @@ class NXSCreateClientSourceTest(unittest.TestCase):
                 ("mca_sis3302", None, None),
                 ("counter_tango", None, None)):
             with self.subTest(module=module, extra=extra):
+                pool = dict(POOL)
+                if module.startswith("mca"):
+                    pool[HOST + "/exp_c04"] = (
+                        "expchan/mca/4", "OneDExpChannel", ["Value"], None)
+                self.dproxy.side_effect = proxies(pool)
                 self.channel(module, direct, extra)
+
+    def motor(self):
+        dv = self.device("sl1h", "oms58", "p08/motor/exp.04", "sl1h",
+                         "stepping_motor")
+        dv.findAttribute(HOST, True, True)
+        return dv
+
+    def test_tango_device(self):
+        # the pool element has to use the online.xml device
+        for name, same in (
+                ("haspp08:10000/p08/motor/exp.04", True),
+                ("tango://haspp08.desy.de:10000/P08/motor/exp.04", True),
+                ("p08/motor/exp.04", True),
+                ("haspp08:10000/p08/motor/exp.05", False),
+                ("haspp09:10000/p08/motor/exp.04", False)):
+            with self.subTest(name=name):
+                EXTRA[HOST + "/sl1h"] = {"TangoDevice": name}
+                dv = self.motor()
+                self.assertEqual(dv.clientsource is not None, same)
+                self.assertEqual(dv.group, None if same else "__CLIENT__")
+                if not same:
+                    self.assertEqual(dv.clientmessage,
+                                     "the pool element uses " + name)
+        # a channel
+        self.channel("sis3820", "Counts",
+                     {"TangoDevice": "haspp08:10000/p08/dev/exp.04"})
+        self.channel("sis3820", None,
+                     {"TangoDevice": "haspp08:10000/p08/dev/exp.05"})
+
+    def test_direct_attribute(self):
+        # the attribute of the device: missing, of another format, not
+        # available, or of a Standa motor
+        name = "haspp08:10000/p08/motor/exp.04"
+        for attrs, message in (
+                ({"Position": None}, "has no attribute Position"),
+                ({"Position": "SPECTRUM"}, "is a SPECTRUM, not a SCALAR"),
+                ({"gpioFlags": "SCALAR"}, "Standa"),
+                (None, "cannot be checked: %s is not exported" % name)):
+            with self.subTest(attrs=attrs):
+                HARDWARE[name] = attrs
+                dv = self.motor()
+                self.assertIsNone(dv.clientsource)
+                self.assertEqual(dv.group, "__CLIENT__")
+                self.assertIn(message, dv.clientmessage)
+        # counts of all channels of a SIS3820Scaler
+        HARDWARE["haspp08:10000/p08/dev/exp.04"] = {"Counts": "SPECTRUM"}
+        self.assertIn("SPECTRUM",
+                      self.channel("sis3820", None).clientmessage)
+
+    def test_zero_dimensional_channel(self):
+        # the accumulated value only with the last reading
+        pool = dict(POOL)
+        pool[HOST + "/exp_c04"] = (
+            "expchan/hasyadc/4", "ZeroDExpChannel", ["Value"], None)
+        pool[HOST + "/temp_ap"] = (
+            POOL[HOST + "/temp_ap"][0], "ZeroDExpChannel") \
+            + POOL[HOST + "/temp_ap"][2:]
+        self.dproxy.side_effect = proxies(pool)
+        for kind in ("Average", "Sum", "Integral", "Last"):
+            with self.subTest(kind=kind):
+                last = kind == "Last"
+                self.channel("tip850adc", "Value" if last else None,
+                             {"Conversion": 1, "AccumulationType": kind})
+                EXTRA[HOST + "/temp_ap"] = {"AccumulationType": kind}
+                dv = self.temp_ap()
+                dv.findAttribute(HOST, False, True)
+                self.assertEqual(dv.clientsource is not None, last)
+        self.assertEqual(dv.clientsettings, ["AccumulationType", "Formula"])
+
+    def test_reasons(self):
+        # a stopped pool is not a missing alias
+        dproxy = proxies(POOL)
+
+        def stopped(name):
+            dp = dproxy(name)
+            dp.info.side_effect = RuntimeError("not exported\nlong text")
+            dp.get_attribute_list.side_effect = RuntimeError("not exported")
+            return dp
+        self.dproxy.side_effect = stopped
+        self.assertEqual(self.motor().clientmessage,
+                         "the pool motor sl1h is not available: not exported")
+        dv = self.device("exp_c04", "sis3820", "p08/counter/exp.04",
+                         "exp_c04")
+        dv.findAttribute(HOST, False, True)
+        self.assertEqual(dv.clientmessage,
+                         "the pool channel is not available: not exported")
+        pool = {HOST + "/exp_c04": ("a/b/c", "CTExpChannel", ["State"], None)}
+        self.dproxy.side_effect = proxies(pool)
+        dv.findAttribute(HOST, False, True)
+        self.assertEqual(dv.clientmessage,
+                         "the pool channel: Missing attribute: Value")
+        self.assertIn("no pool motor: no device", self.motor().clientmessage)
+        # the description of a tango error
+        error = Exception(MagicMock(desc="device not found\nmore"))
+        self.assertEqual(Device._errorText(error), "device not found")
 
     def test_module_table(self):
         # each module of the table has a direct attribute
@@ -330,7 +461,8 @@ class NXSCreateClientSourceTest(unittest.TestCase):
                          "stepping_motor")
         dv.findAttribute(HOST, True, True)
         self.assertIsNone(dv.clientsource)
-        self.assertEqual(dv.clientmessage, "no pool motor")
+        self.assertEqual(dv.clientmessage,
+                         "psl is a PseudoMotor, not a pool motor")
 
     def test_options(self):
         # --client as a prefix of --clientlike before --client-source
@@ -349,7 +481,11 @@ class NXSCreateClientSourceTest(unittest.TestCase):
                 self.assertEqual(options.clientsource, source)
 
     def test_note_of_motors(self):
-        xml = ('<?xml version="1.0"?><hw><device><name>sl1h</name>'
+        xml = ('<?xml version="1.0"?><hw><device><name>temp_ap</name>'
+               '<type>counter</type><module>tangoattributectctrl</module>'
+               '<device>p08/eurotherm2604/01</device><control>tango</control>'
+               '<hostname>haspp08</hostname></device><device>'
+               '<name>sl1h</name>'
                '<type>stepping_motor</type><module>oms58</module>'
                '<device>p08/motor/exp.04</device><control>tango</control>'
                '<hostname>haspp08</hostname></device></hw>')
@@ -359,8 +495,9 @@ class NXSCreateClientSourceTest(unittest.TestCase):
                 with contextlib.redirect_stdout(out):
                     datasources, _ = self.onlineds(
                         clientsource, xml, printouts=True)
-                self.assertEqual("NOTE: run onlineds" in out.getvalue(),
-                                 clientsource)
+                for text in ("NOTE: run onlineds", "Offset, Sign of: sl1h",
+                             "Formula of: temp_ap"):
+                    self.assertEqual(text in out.getvalue(), clientsource)
                 device = et.fromstring(datasources["sl1h"]).find(
                     "datasource/device")
                 self.assertEqual(device.get("port"),
@@ -383,7 +520,8 @@ class NXSCreateClientSourceTest(unittest.TestCase):
                          "stepping_motor")
         dv.findAttribute(HOST, False, True)
         self.assertIsNone(dv.clientsource)
-        self.assertEqual(dv.clientmessage, "no pool motor")
+        self.assertEqual(dv.clientmessage,
+                         "psl is a PseudoMotor, not a pool motor")
 
     def test_tangoattribute_channel(self):
         dv = self.temp_ap()

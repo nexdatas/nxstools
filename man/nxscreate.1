@@ -387,14 +387,19 @@ pool channels of the modules sis3820, v260, sis3610, vdot32in and mca_8701,
 of vfcadc with FlagReadVoltage 0 and of tip850adc with Conversion 1,
 .UNINDENT
 .sp
-and no online.xml device path with another attribute. All other devices,
-e.g. dgg2 timers, devices without a pool element or pseudo motors, are
-created as before, with a warning.
+and no online.xml device path with another attribute. Zero\-dimensional pool
+channels, e.g. of tip850adc, need the AccumulationType Last, as the default
+Average differs from a single reading. The pool element has to use the
+online.xml device, if its controller provides the TangoDevice, and the
+attribute of the device has to exist with the format of the pool element,
+i.e. the pool and the tango devices have to be running. All other devices,
+e.g. dgg2 timers, Standa motors, devices without a pool element or pseudo
+motors, are created as before, with a warning.
 .sp
-The offset and the sign of the pool motors, the Formula, FlagReadVoltage and
-Conversion are checked only when the datasources are created. Run
-\fInxscreate onlineds \-\-client\-source\fP again after changing them, e.g. with
-set_user_pos, otherwise the values of a scan and the values read directly,
+The offset and the sign of the pool motors, the Formula, FlagReadVoltage,
+Conversion and AccumulationType are checked only when the datasources are
+created. Run \fInxscreate onlineds \-\-client\-source\fP again after changing them,
+e.g. with set_user_pos, otherwise the values of a scan and the values read directly,
 e.g. at INIT or FINAL, differ.
 .SS Example
 .INDENT 0.0
