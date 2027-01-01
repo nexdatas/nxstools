@@ -27,7 +27,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "NXSCREATE" "1" "Oct 26, 2026" "4.70" "NXSTools"
+.TH "NXSCREATE" "1" "Jan 01, 2027" "4.75" "NXSTools"
 .SH NAME
 nxscreate \- create NeXus Configuration component
 .SH DESCRIPTION
@@ -343,10 +343,64 @@ external configuration server
 .BI \-p \ XMLPACKAGE\fR,\fB \ \-\-xml\-package\fB= XMLPACKAGE
 xml template package
 .TP
+.B  \-\-client\-source
+datasources of devices with a Sardana pool element,
+i.e. a pool motor or channel: the direct tango
+attribute without the __CLIENT__ group and with the
+pool element as its client source, i.e. the writer
+takes the value of a scan from Sardana and reads the
+device directly otherwise, e.g. at INIT or FINAL
+.TP
 .B  \-\-verbose
 printout verbose mode
 .UNINDENT
 .UNINDENT
+.sp
+With \-\-client\-source a datasource reads its tango attribute directly and
+gets the Sardana pool element, i.e. the pool motor or the pool channel with
+the sardana name (or the name) of online.xml, as its client source, e.g.
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+<datasource type=\(dqTANGO\(dq name=\(dqtemp_ap\(dq>
+  <device name=\(dqp08/pilcscanslave/exp.06\(dq member=\(dqattribute\(dq
+          hostname=\(dqhaspp08mono\(dq port=\(dq10000\(dq/>
+  <record name=\(dqadc3\(dq/>
+  <client source=\(dqhaspp08mono:10000/expchan/tangoattributectctrl/35/value\(dq/>
+</datasource>
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+The direct attribute of a pool channel is its TangoAttribute, e.g. of
+tangoattributectctrl channels, or the attribute of its module; the client
+source of a pool motor is its Position. Only the same quantities get a
+client source:
+.INDENT 0.0
+.IP \(bu 2
+pool motors without an offset and a sign,
+.IP \(bu 2
+pool channels with a TangoAttribute and the Formula VALUE,
+.IP \(bu 2
+pool channels of the modules sis3820, v260, sis3610, vdot32in and mca_8701,
+of vfcadc with FlagReadVoltage 0 and of tip850adc with Conversion 1,
+.UNINDENT
+.sp
+and no online.xml device path with another attribute. Zero\-dimensional pool
+channels, e.g. of tip850adc, need the AccumulationType Last, as the default
+Average differs from a single reading. The pool element has to use the
+online.xml device, if its controller provides the TangoDevice, and the
+attribute of the device has to exist with the format of the pool element,
+i.e. the pool and the tango devices have to be running. All other devices,
+e.g. dgg2 timers, Standa motors, devices without a pool element or pseudo
+motors, are created as before, with a warning.
+.sp
+The offset and the sign of the pool motors, the Formula, FlagReadVoltage,
+Conversion and AccumulationType are checked only when the datasources are
+created. Run \fInxscreate onlineds \-\-client\-source\fP again after changing them,
+e.g. with set_user_pos, otherwise the values of a scan and the values read directly,
+e.g. at INIT or FINAL, differ.
 .SS Example
 .INDENT 0.0
 .INDENT 3.5
@@ -354,6 +408,7 @@ printout verbose mode
 .EX
 nxscreate onlineds \-b
 nxscreate onlineds \-b \-t
+nxscreate onlineds \-b \-\-client\-source
 nxscreate onlineds \-d /home/user/xmldir
 nxscreate onlineds
 .EE

@@ -512,12 +512,16 @@
             <ref name="result"/>
             <ref name="datasource"/>
             <ref name="doc"/>
+            <!-- the source of the value of a scan of TANGO datasources;
+                 like before also as a tag of other datasource types -->
+            <ref name="client"/>
             <!-- tags of external datasource types -->
             <element>
               <anyName>
                 <except>
                   <name>record</name>
                   <name>device</name>
+                  <name>client</name>
                   <name>database</name>
                   <name>query</name>
                   <name>result</name>
@@ -538,6 +542,19 @@
           </choice>
         </zeroOrMore>
       </mixed>
+    </element>
+  </define>
+
+  <!-- the source of the value of a scan of a TANGO datasource, e.g. of
+       the Sardana pool element reading the same attribute, in its source
+       attribute; with any attributes and content as the tags of external
+       datasource types, as before -->
+  <define name="client">
+    <element name="client">
+      <zeroOrMore>
+        <attribute><anyName/></attribute>
+      </zeroOrMore>
+      <ref name="anything"/>
     </element>
   </define>
 

@@ -204,6 +204,7 @@ if PYTANGO_AVAILABLE:
     import NXSCreateOnlineDSFS_test
     import NXSCreateOnlineDSFS2_test
     import NXSCreateOnlineDSFS3_test
+    import NXSCreateClientSource_test
 
     import NXSCreateOnlineCPFS_test
     import NXSCreateOnlineCPFS2_test
@@ -388,6 +389,9 @@ def main():
         suite.addTests(
             unittest.defaultTestLoader.loadTestsFromModule(
                 NXSCreateOnlineDSFS3_test))
+        suite.addTests(
+            unittest.defaultTestLoader.loadTestsFromModule(
+                NXSCreateClientSource_test))
 
         suite.addTests(
             unittest.defaultTestLoader.loadTestsFromModule(

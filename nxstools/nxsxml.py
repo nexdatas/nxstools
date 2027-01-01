@@ -452,7 +452,7 @@ class NDSource(NTag):
         da.addText(query)
 
     def initTango(self, name, device, memberType, recordName, host=None,
-                  port=None, encoding=None, group=None):
+                  port=None, encoding=None, group=None, clientsource=None):
         """ sets paramters for Tango device
 
         :param name: name of datasource
@@ -470,6 +470,11 @@ class NDSource(NTag):
         :type port: :obj:`str`
         :param encoding: encoding of DevEncoded data
         :type encoding: :obj:`str`
+        :param group: tango group, e.g. __CLIENT__
+        :type group: :obj:`str`
+        :param clientsource: client source, e.g. of the Sardana pool element
+                             reading the same attribute
+        :type clientsource: :obj:`str`
         """
         self.addTagAttr("type", "TANGO")
         self.addTagAttr("name", name)
@@ -489,6 +494,12 @@ class NDSource(NTag):
 
         da = NTag(self, "record")
         da.addTagAttr("name", recordName)
+
+        if clientsource:
+            # the source of the value of a scan, e.g. of the Sardana pool
+            # element, read by the writer instead of the device
+            cl = NTag(self, "client")
+            cl.addTagAttr("source", clientsource)
 
     def initClient(self, name, recordName):
         """ sets paramters for Client data
